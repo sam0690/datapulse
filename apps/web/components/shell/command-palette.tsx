@@ -4,6 +4,9 @@ import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 
 import { NAV } from "@/lib/nav";
+import { hasRole } from "@/lib/roles";
+
+import { useMe } from "./user-context";
 
 /* Stub: jumps between modules. Global incident/task/doc search plugs in with Phase 1 (SRCH-1). */
 export function CommandPalette({
@@ -14,6 +17,8 @@ export function CommandPalette({
   onOpenChange: (o: boolean) => void;
 }) {
   const router = useRouter();
+  const me = useMe();
+  const nav = NAV.filter((n) => !n.minRole || hasRole(me.roles, n.minRole));
   return (
     <Command.Dialog
       open={open}
@@ -28,7 +33,7 @@ export function CommandPalette({
       />
       <Command.List className="max-h-80 overflow-auto p-2">
         <Command.Empty className="px-3 py-6 text-sm text-muted">Nothing matches.</Command.Empty>
-        {NAV.map((n) => (
+        {nav.map((n) => (
           <Command.Item
             key={n.href}
             value={n.label}

@@ -1,3 +1,7 @@
+import type { Role } from "@/lib/api/types";
+
 /* One list drives the header, the mobile sheet and the command palette. Modules join as phases land. */
-export const NAV = [{ label: "Pipelines", href: "/pipelines" }] as const;
-export type NavItem = (typeof NAV)[number];
+export const NAV: { label: string; href: string; minRole?: Role }[] = [
+  { label: "Pipelines", href: "/pipelines" },
+  { label: "Admin", href: "/admin/users", minRole: "admin" },
+];

@@ -1,12 +1,28 @@
-import { AppHeader } from "@/components/shell/app-header";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+import { AppHeader } from "@/components/shell/app-header";
+import { UserProvider } from "@/components/shell/user-context";
+import type { Me } from "@/lib/api/types";
+
+const API = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const path = (await headers()).get("x-pathname") ?? "/";
+  const res = await fetch(`${API}/api/v1/auth/me`, {
+    headers: { cookie: (await cookies()).toString() },
+    cache: "no-store",
+  }).catch(() => null);
+  if (!res || res.status === 401) redirect(`/refresh?next=${encodeURIComponent(path)}`);
+  if (!res.ok) throw new Error(`auth/me failed: ${res.status}`);
+  const me = (await res.json()) as Me;
+
   return (
-    <>
+    <UserProvider value={me}>
       <AppHeader />
       <main id="top" className="wrap pb-24 pt-[calc(var(--nav)+32px)]">
         {children}
       </main>
-    </>
+    </UserProvider>
   );
 }

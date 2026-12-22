@@ -5,13 +5,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 
+import { hasRole } from "@/lib/roles";
 import { NAV } from "@/lib/nav";
+import { useRouter } from "next/navigation";
+
+import { useMe } from "./user-context";
 import { cn } from "@/lib/utils";
 
 import { CommandPalette } from "./command-palette";
 import { Mark } from "./mark";
 
-export function AppHeader({ user }: { user?: { name: string } }) {
+export function AppHeader() {
+  const me = useMe();
+  const router = useRouter();
+  const nav = NAV.filter((n) => !n.minRole || hasRole(me.roles, n.minRole));
   const path = usePathname();
   const [open, setOpen] = React.useState(false);
   const [palette, setPalette] = React.useState(false);
@@ -41,7 +48,7 @@ export function AppHeader({ user }: { user?: { name: string } }) {
             <Mark /> DataPulse
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
@@ -64,11 +71,20 @@ export function AppHeader({ user }: { user?: { name: string } }) {
               <Search size={16} aria-hidden /> Search
               <kbd className="font-mono text-xs">Ctrl K</kbd>
             </button>
-            {user && (
-              <span className="hidden text-sm text-muted lg:inline" data-testid="whoami">
-                {user.name}
-              </span>
-            )}
+            <span className="hidden text-sm text-muted lg:inline" data-testid="whoami">
+              {me.full_name}
+            </span>
+            <button
+              type="button"
+              className="hidden h-9 items-center rounded-sm px-3 text-sm font-medium hover:bg-surface md:flex"
+              onClick={async () => {
+                await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" });
+                router.replace("/login");
+                router.refresh();
+              }}
+            >
+              Sign out
+            </button>
             <button
               type="button"
               aria-label={open ? "Close menu" : "Open menu"}
@@ -84,13 +100,26 @@ export function AppHeader({ user }: { user?: { name: string } }) {
       {open && (
         <div className="fixed inset-x-0 bottom-0 top-[var(--nav)] z-10 bg-bg md:hidden">
           <ul className="wrap">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <li key={n.href} className="border-b border-line">
                 <Link href={n.href} className="flex h-14 items-center text-lg font-medium">
                   {n.label}
                 </Link>
               </li>
             ))}
+            <li className="border-b border-line">
+              <button
+                type="button"
+                className="flex h-14 w-full items-center text-lg font-medium"
+                onClick={async () => {
+                  await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" });
+                  router.replace("/login");
+                  router.refresh();
+                }}
+              >
+                Sign out
+              </button>
+            </li>
           </ul>
         </div>
       )}
