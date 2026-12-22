@@ -6,7 +6,7 @@ Exit: team can log and resolve incidents end to end.
 - [x] T1.4 Comments, timeline, watchers (INC-8)
 - [x] T1.5 Attachments presign/complete/download, worker checks (INC-8, §13.9)
 - [x] T1.6 Manual links, family_root_id, recurrence count, Reuse fix (INC-9, 10)
-- [ ] T1.7 FTS search, filters, sort, cursor pagination (SRCH-1..3)
+- [x] T1.7 FTS search, filters, sort, cursor pagination (SRCH-1..3)
 - [ ] T1.8 UI: list, create form, detail tabs, transitions, SLA timers, attachments
 - [ ] T1.9 Seed script: synthetic incidents
 - [ ] T1.10 e2e: log → investigate → resolve

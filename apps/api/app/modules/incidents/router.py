@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy import select
 
 from app.core.audit import audit
@@ -11,6 +11,7 @@ from app.core.errors import ProblemError
 from app.core.rbac import RANK, require_role, user_rank
 from app.modules.auth.deps import CurrentUser, Session
 from app.modules.incidents import links as link_svc
+from app.modules.incidents import search as search_svc
 from app.modules.incidents import service, workflow
 from app.modules.incidents.models import (
     CauseCategory,
@@ -26,10 +27,13 @@ from app.modules.incidents.schemas import (
     FamilyOut,
     IncidentCreate,
     IncidentOut,
+    IncidentPage,
     IncidentPatch,
     LinkIn,
     LinkOut,
     ReuseFixIn,
+    Severity,
+    Status,
     TransitionIn,
 )
 from app.modules.users.models import User
@@ -45,6 +49,35 @@ async def cause_categories(s: Session, _: CurrentUser) -> list[CauseOut]:
         select(CauseCategory).where(CauseCategory.is_active).order_by(CauseCategory.id)
     )
     return [CauseOut(id=c.id, name=c.name, description=c.description) for c in rows]
+
+
+@router.get("/incidents", response_model=IncidentPage)
+async def list_incidents(
+    s: Session,
+    _: CurrentUser,
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    sort: Annotated[search_svc.Sort, Query()] = "newest",
+    status: Annotated[list[Status] | None, Query()] = None,
+    severity: Annotated[list[Severity] | None, Query()] = None,
+    pipeline_id: uuid.UUID | None = None,
+    cause_category_id: int | None = None,
+    assignee_id: uuid.UUID | None = None,
+    resolved_by_id: uuid.UUID | None = None,
+    reporter_id: uuid.UUID | None = None,
+    environment: Annotated[str | None, Query(pattern="^(prod|staging|dev)$")] = None,
+    tag: str | None = None,
+    failed_from: Annotated[datetime | None, Query(alias="from")] = None,
+    failed_to: Annotated[datetime | None, Query(alias="to")] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: str | None = None,
+) -> IncidentPage:
+    p = search_svc.Params(
+        q=q, sort=sort, limit=limit, cursor=cursor, status=status or [], severity=severity or [],
+        pipeline_id=pipeline_id, cause_category_id=cause_category_id, assignee_id=assignee_id,
+        resolved_by_id=resolved_by_id, reporter_id=reporter_id, environment=environment, tag=tag,
+        failed_from=failed_from, failed_to=failed_to,
+    )  # fmt: skip
+    return await search_svc.search(s, p)
 
 
 @router.post("/incidents", response_model=IncidentOut, status_code=201)

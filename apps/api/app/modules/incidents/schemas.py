@@ -205,3 +205,23 @@ class FamilyOut(BaseModel):
 
 class ReuseFixIn(BaseModel):
     overwrite: bool = False
+
+
+class IncidentListItem(BaseModel):
+    key: str
+    title: str
+    status: Status
+    severity: Severity
+    environment: Env
+    pipeline: PipelineBrief
+    failed_at: datetime
+    assignee: UserBrief | None
+    cause_category: str | None
+    error_message: str
+    tags: list[str]
+    recurrence_count: int
+
+
+class IncidentPage(BaseModel):
+    items: list[IncidentListItem]
+    next_cursor: str | None
