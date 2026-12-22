@@ -28,7 +28,8 @@ async def board(client: AsyncClient, ref: str = "DM") -> dict[str, Any]:
 
 
 def col(b: dict[str, Any], name: str) -> str:
-    return next(s["id"] for s in b["statuses"] if s["name"] == name)
+    out: str = next(s["id"] for s in b["statuses"] if s["name"] == name)
+    return out
 
 
 async def mk(client: AsyncClient, **kw: Any) -> dict[str, Any]:
@@ -338,7 +339,7 @@ async def test_move_publishes_a_realtime_notice(
         msg = await ps.get_message(ignore_subscribe_messages=True, timeout=0.25)
         if msg:
             break
-    await ps.aclose()  # type: ignore[no-untyped-call]
+    await ps.aclose()
     assert msg is not None and json.loads(msg["data"]) == {"type": "task.changed", "key": t["key"]}
 
 
@@ -520,6 +521,10 @@ async def test_comments_and_watchers(client: AsyncClient, make_user: UserFactory
 # ---- list / filters / board view ---------------------------------------------------------
 
 
+def keys(r: Any) -> set[str]:
+    return {i["key"] for i in r.json()["items"]}
+
+
 async def test_list_filters_search_overdue_and_paging(
     client: AsyncClient, make_user: UserFactory
 ) -> None:
@@ -538,7 +543,6 @@ async def test_list_filters_search_overdue_and_paging(
     done = await mk(client, title=f"{word} done", due_date=str(date.today() - timedelta(days=9)))
     await mv(client, done, col(b, "Done"))
     assert late["overdue"] is True and fine["overdue"] is False
-    keys = lambda r: {i["key"] for i in r.json()["items"]}  # noqa: E731
     assert keys(await client.get(T, params={"q": word})) == {late["key"], fine["key"], done["key"]}
     assert keys(await client.get(T, params={"q": word, "overdue": True})) == {
         late["key"]
