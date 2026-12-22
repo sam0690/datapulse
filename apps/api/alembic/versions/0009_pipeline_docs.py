@@ -130,7 +130,9 @@ def upgrade() -> None:
     op.execute(
         "ALTER TABLE incidents ADD COLUMN stage_id uuid REFERENCES pipeline_stages(id) ON DELETE SET NULL"
     )
-    op.execute("CREATE INDEX ix_inc_stage ON incidents (stage_id, failed_at DESC) WHERE stage_id IS NOT NULL")
+    op.execute(
+        "CREATE INDEX ix_inc_stage ON incidents (stage_id, failed_at DESC) WHERE stage_id IS NOT NULL"
+    )
 
 
 def downgrade() -> None:

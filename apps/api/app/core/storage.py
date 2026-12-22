@@ -1,4 +1,5 @@
 import asyncio
+import re
 from datetime import datetime
 from functools import lru_cache
 from typing import Any
@@ -13,18 +14,32 @@ from app.core.config import get_settings
 log = structlog.get_logger()
 
 
+def region_of(endpoint: str) -> str:
+    """B2 signs requests for the region named in its endpoint (s3.<region>.backblazeb2.com); others accept any."""
+    m = re.search(r"s3\.([a-z0-9-]+)\.backblazeb2\.com", endpoint)
+    return m.group(1) if m else "us-east-1"
+
+
 class StorageService:
     """S3 API over Backblaze B2 (prod) or RustFS (dev). Switching provider = config only (§13.9)."""
 
     def __init__(self) -> None:
         s = get_settings()
+        self.region = s.storage_region or region_of(s.storage_endpoint_url)
         self._client: Any = boto3.client(
             "s3",
             endpoint_url=s.storage_endpoint_url,
             aws_access_key_id=s.storage_access_key_id,
             aws_secret_access_key=s.storage_secret_access_key,
-            region_name="us-east-1",
-            config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+            region_name=self.region,
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                # boto3 >= 1.36 adds checksum headers to uploads by default. B2 and other S3 clones reject or
+                # mishandle them, and a browser PUT to a presigned URL would not send them anyway.
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
         )
         self.attachments_bucket = s.storage_bucket_attachments
         self.exports_bucket = s.storage_bucket_exports
@@ -90,6 +105,23 @@ class StorageService:
 
     async def delete(self, bucket: str, key: str) -> None:
         await asyncio.to_thread(self._client.delete_object, Bucket=bucket, Key=key)
+
+    async def set_cors(self, bucket: str, origins: list[str]) -> None:
+        """Let browsers PUT and GET presigned URLs from these origins (uploads go straight from the page)."""
+        rules = {
+            "CORSRules": [
+                {
+                    "AllowedOrigins": origins,
+                    "AllowedMethods": ["GET", "PUT", "HEAD"],
+                    "AllowedHeaders": ["*"],
+                    "ExposeHeaders": ["ETag"],
+                    "MaxAgeSeconds": 3600,
+                }
+            ]
+        }
+        await asyncio.to_thread(
+            self._client.put_bucket_cors, Bucket=bucket, CORSConfiguration=rules
+        )
 
     async def ensure_buckets(self) -> None:
         for b in (self.attachments_bucket, self.exports_bucket):

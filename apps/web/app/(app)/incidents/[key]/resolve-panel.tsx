@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 
+import { FileQueue, useFileQueue } from "@/components/incidents/file-queue";
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -37,6 +38,8 @@ export function ResolvePanel({
     fix_type: inc.fix_type ?? "",
     is_workaround: inc.is_workaround,
   });
+  const files = useFileQueue(); // evidence for the fix: screenshots of the repaired run, a PDF report
+  const [uploadError, setUploadError] = React.useState("");
   const [res, setRes] = React.useState<Result | null>(null);
   const [busy, setBusy] = React.useState(false);
   const err = (k: string) => (res && !res.ok ? res.fields[k] : undefined);
@@ -44,6 +47,13 @@ export function ResolvePanel({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+    setUploadError("");
+    // Files first: if one fails the incident stays open and nothing is half done. Files already sent are not sent twice.
+    if (!(await files.send(inc.id))) {
+      setBusy(false);
+      setUploadError("A file did not upload. Remove it or try again; the incident is not resolved yet.");
+      return;
+    }
     const r = await onSubmit({
       cause_category_id: v.cause_category_id ? Number(v.cause_category_id) : undefined,
       root_cause: v.root_cause || undefined,
@@ -89,6 +99,7 @@ export function ResolvePanel({
           <input type="checkbox" checked={v.is_workaround} onChange={(e) => setV({ ...v, is_workaround: e.target.checked })} /> This is a workaround, not a fix
         </label>
       </div>
+      <FileQueue q={files} locked={busy} legend="Attach evidence (optional)" />
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={busy}>
           Resolve incident
@@ -97,7 +108,7 @@ export function ResolvePanel({
           Cancel
         </Button>
         <p role="status" className="text-sm text-sev1">
-          {busy ? "Saving…" : res && !res.ok ? res.message : ""}
+          {busy ? "Saving…" : uploadError || (res && !res.ok ? res.message : "")}
         </p>
       </div>
     </form>

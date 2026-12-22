@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
+import { FileQueue, useFileQueue } from "@/components/incidents/file-queue";
 import { useStages } from "@/lib/docs";
 import { SEVERITIES, SEVERITY_LABEL, localInputValue } from "@/lib/incidents";
 
@@ -44,6 +45,9 @@ export function IncidentForm() {
   const [status, setStatus] = React.useState("");
   const idem = React.useRef(crypto.randomUUID()); // a double click must not log twice
   const [picked, setPicked] = React.useState<Picked>(null);
+  // Files ride along: the incident is created first (it needs an id), then each file goes straight to storage.
+  const files = useFileQueue();
+  const [created, setCreated] = React.useState<string | null>(null); // key, once the incident exists
 
   const pipelines = useQuery({
     queryKey: ["pipelines", "picker"],
@@ -96,6 +100,12 @@ export function IncidentForm() {
 
   async function onSubmit(v: Values) {
     setStatus("");
+    if (created) {
+      // The incident exists; this is "Retry uploads".
+      const id = (await api.GET("/api/v1/incidents/{key}", { params: { path: { key: created } } })).data?.id;
+      if (id && (await files.send(id))) router.push(`/incidents/${created}`);
+      return;
+    }
     const name = pipelines.data?.find((p) => p.id === v.pipeline_id)?.name;
     const title = v.title.trim() || `${name ?? "Pipeline"}: ${v.error_message.trim().split("\n")[0].slice(0, 120)}`;
     const res = await api.POST("/api/v1/incidents", {
@@ -120,7 +130,9 @@ export function IncidentForm() {
     });
     if (res.data) {
       await qc.invalidateQueries({ queryKey: ["incidents"] });
-      router.push(`/incidents/${res.data.key}`);
+      setCreated(res.data.key);
+      if (await files.send(res.data.id)) router.push(`/incidents/${res.data.key}`);
+      else setStatus(`${res.data.key} is logged, but some files did not upload.`);
       return;
     }
     const code = res.response.status;
@@ -212,13 +224,23 @@ export function IncidentForm() {
         </div>
       </details>
 
+      <div className="md:col-span-2">
+        <FileQueue q={files} locked={!!created} />
+      </div>
       <div className="flex items-center gap-4 md:col-span-2">
         <Button type="submit" disabled={isSubmitting}>
-          Log incident
+          {created ? "Retry uploads" : "Log incident"}
         </Button>
-        <Button type="button" variant="secondary" onClick={() => router.back()}>
-          Cancel
-        </Button>
+        {created && (
+          <Button type="button" variant="secondary" onClick={() => router.push(`/incidents/${created}`)}>
+            Open {created} anyway
+          </Button>
+        )}
+        {!created && (
+          <Button type="button" variant="secondary" onClick={() => router.back()}>
+            Cancel
+          </Button>
+        )}
         <p role="status" className="text-sm text-sev1">
           {isSubmitting ? "Logging…" : status}
         </p>

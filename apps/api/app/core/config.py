@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     similar_w_pipeline: float = 0.1
 
     storage_endpoint_url: str = "http://localhost:9000"
+    storage_region: str | None = (
+        None  # B2: the region in the endpoint, e.g. eu-central-003; derived when empty
+    )
     storage_access_key_id: str = "minioadmin"
     storage_secret_access_key: str = "minioadmin"
     storage_bucket_attachments: str = "datapulse-attachments-dev"

@@ -7,23 +7,9 @@ import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 import type { Attachment, Incident } from "@/lib/api/types";
+import { ACCEPT, mb, uploadFile } from "@/lib/attachments";
 import { formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
-
-const ACCEPT = "image/png,image/jpeg,image/webp,image/heic,application/pdf";
-const mb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-
-/* presign -> PUT straight to storage -> complete (INC-8, §13.9). */
-async function uploadFile(inc: Incident, file: File): Promise<string | null> {
-  const p = await api.POST("/api/v1/attachments/presign", {
-    body: { entity_type: "incident", entity_id: inc.id, filename: file.name, content_type: file.type, size_bytes: file.size },
-  });
-  if (!p.data) return ((p.error as { detail?: string })?.detail) ?? "Could not start the upload.";
-  const put = await fetch(p.data.upload_url, { method: "PUT", headers: p.data.headers, body: file }).catch(() => null);
-  if (!put?.ok) return "The upload to storage failed.";
-  const c = await api.POST("/api/v1/attachments/complete", { body: { attachment_id: p.data.attachment_id } });
-  return c.data ? null : ((c.error as { detail?: string })?.detail ?? "Could not finish the upload.");
-}
 
 function Thumb({ a }: { a: Attachment }) {
   const url = useQuery({
@@ -66,7 +52,7 @@ export function AttachmentsTab({ inc }: { inc: Incident }) {
     setBusy(true);
     setMsg("");
     for (const f of files) {
-      const err = await uploadFile(inc, f);
+      const err = await uploadFile(inc.id, f);
       if (err) setMsg(`${f.name}: ${err}`);
     }
     setBusy(false);

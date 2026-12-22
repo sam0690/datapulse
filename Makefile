@@ -7,9 +7,9 @@ PROD := docker compose -f infra/compose/docker-compose.prod.yml --env-file .env.
 RUN  := .run
 
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-up dev-down dev-infra dev-infra-down dev-migrate dev-seed dev-status dev-logs \
+.PHONY: help dev dev-up dev-down dev-infra dev-infra-down dev-migrate dev-seed storage-check storage-cors dev-status dev-logs \
         dev-api dev-worker dev-web test lint \
-        prod-check prod-build prod-up prod-down prod-restart prod-ps prod-logs prod-migrate prod-backup prod-restore-drill
+        prod-check prod-build prod-up prod-down prod-restart prod-ps prod-logs prod-migrate prod-storage-check prod-storage-cors prod-backup prod-restore-drill
 
 help: ## this list
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -51,6 +51,12 @@ dev-worker: ## run the worker in the foreground (notifications, PDF export, remi
 
 dev-web: ## run the web app in the foreground
 	cd apps/web && pnpm dev --port 3000
+
+storage-check: ## try the storage in .env like the app does (put, get, browser upload, CORS). ORIGIN=http://localhost:3000
+	cd apps/api && uv run python -m app.cli storage-check $${ORIGIN:-http://localhost:3000}
+
+storage-cors: ## allow browser uploads from ORIGIN (needed once per bucket on B2)
+	cd apps/api && uv run python -m app.cli storage-cors $${ORIGIN:-http://localhost:3000}
 
 dev-status: ## what is running
 	@$(DEV) ps --format 'table {{.Name}}\t{{.Status}}'
@@ -102,6 +108,12 @@ prod-logs: ## follow production logs (S=api to pick a service)
 
 prod-migrate: prod-check ## run migrations on their own
 	$(PROD) run --rm migrate
+
+prod-storage-check: prod-check ## check B2 from inside the production api container
+	$(PROD) run --rm --no-deps api python -m app.cli storage-check https://$$(grep ^DOMAIN= .env.prod | cut -d= -f2)
+
+prod-storage-cors: prod-check ## set CORS on the B2 buckets for your domain (once, and after a domain change)
+	$(PROD) run --rm --no-deps api python -m app.cli storage-cors https://$$(grep ^DOMAIN= .env.prod | cut -d= -f2)
 
 prod-backup: prod-check ## nightly-style database backup into ./backups
 	PG_DOCKER=$$($(PROD) ps -q postgres) PGUSER=$$(grep ^POSTGRES_USER .env.prod | cut -d= -f2) PGDATABASE=$$(grep ^POSTGRES_DB .env.prod | cut -d= -f2) infra/scripts/backup.sh

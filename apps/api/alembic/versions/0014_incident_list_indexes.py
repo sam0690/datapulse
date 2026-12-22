@@ -19,7 +19,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE INDEX ix_inc_failed_id ON incidents (failed_at DESC, id DESC) WHERE deleted_at IS NULL")
+    op.execute(
+        "CREATE INDEX ix_inc_failed_id ON incidents (failed_at DESC, id DESC) WHERE deleted_at IS NULL"
+    )
     op.execute(
         "CREATE INDEX ix_inc_sev_failed ON incidents (severity, failed_at DESC, id DESC) WHERE deleted_at IS NULL"
     )

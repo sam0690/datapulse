@@ -33,7 +33,9 @@ def upgrade() -> None:
     op.execute(
         "CREATE UNIQUE INDEX ux_mv_incident_daily ON mv_incident_daily_stats (day, pipeline_id, cause_category_id)"
     )
-    op.execute("CREATE INDEX ix_mv_incident_daily_pipeline ON mv_incident_daily_stats (pipeline_id, day)")
+    op.execute(
+        "CREATE INDEX ix_mv_incident_daily_pipeline ON mv_incident_daily_stats (pipeline_id, day)"
+    )
 
 
 def downgrade() -> None:
