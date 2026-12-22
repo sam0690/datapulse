@@ -94,7 +94,7 @@ async def patch_user(
     if "timezone" in data:
         try:
             ZoneInfo(data["timezone"])
-        except (ZoneInfoNotFoundError, ValueError, TypeError):
+        except (ZoneInfoNotFoundError, ValueError, TypeError, OSError):
             raise HTTPException(422, "Unknown IANA timezone") from None
     if data.get("is_active") is False:
         if u.id == me.id:

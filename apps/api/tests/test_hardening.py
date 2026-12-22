@@ -56,3 +56,25 @@ async def test_patching_a_user_with_null_fields_changes_nothing(
     other = await make_user("monitor")
     r = await client.patch(f"{API}/users/{other.id}", json={"is_active": None, "full_name": None})
     assert r.status_code == 200 and r.json()["is_active"] is True
+
+
+async def test_unknown_references_and_long_timezones_are_client_errors(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    import uuid
+
+    await login(client, make_user, "admin")
+    r = await client.post(
+        f"{API}/assets",
+        json={
+            "system": "s",
+            "name": f"n{uuid.uuid4().hex[:6]}",
+            "asset_type": "table",
+            "owner_team_id": str(uuid.uuid4()),
+        },
+    )
+    assert r.status_code == 422
+    other = await make_user("monitor")
+    assert (
+        await client.patch(f"{API}/users/{other.id}", json={"timezone": "a" * 400})
+    ).status_code == 422

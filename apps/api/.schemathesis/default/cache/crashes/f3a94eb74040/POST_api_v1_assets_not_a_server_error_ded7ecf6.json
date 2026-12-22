@@ -3,8 +3,8 @@
   "method": "POST",
   "path_template": "/api/v1/assets",
   "fingerprint": "ded7ecf6",
-  "case_id": "5Tv5CT",
-  "code_sample": "curl -X POST -H 'Cookie: dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0' -H 'Content-Type: application/json' -d '{\"system\": \"0\", \"name\": \"0\", \"asset_type\": \"table\", \"description\": \"\", \"owner_team_id\": \"e3e70682-c209-1cac-a29f-6fbed82c07cd\", \"contains_pii\": false, \"schema_url\": \"\"}' http://localhost:8200/api/v1/assets",
+  "case_id": "4d8JjK",
+  "code_sample": "curl -X POST -H 'Cookie: dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjYwMjQsImV4cCI6MTc5Nzk2NjkyNH0.e4gcu4DcdnuKFTuP5jTiVXLbRlpMi_d5TkT0FW3zlrM' -H 'Content-Type: application/json' -d '{\"system\": \"0\", \"name\": \"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\", \"asset_type\": \"table\", \"description\": \"\", \"owner_team_id\": \"e3e70682-c209-1cac-a29f-6fbed82c07cd\", \"contains_pii\": false, \"schema_url\": \"\"}' http://localhost:8200/api/v1/assets",
   "sequence": [
     {
       "method": "POST",
@@ -15,15 +15,15 @@
         "Accept-Encoding": "gzip, deflate, br",
         "Accept": "*/*",
         "Connection": "keep-alive",
-        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0",
-        "X-Schemathesis-TestCaseId": "5Tv5CT",
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjYwMjQsImV4cCI6MTc5Nzk2NjkyNH0.e4gcu4DcdnuKFTuP5jTiVXLbRlpMi_d5TkT0FW3zlrM",
+        "X-Schemathesis-TestCaseId": "4d8JjK",
         "Content-Type": "application/json",
-        "Content-Length": "168"
+        "Content-Length": "666"
       },
       "response": {
         "status_code": 500,
         "headers": {
-          "date": "Tue, 22 Dec 2026 18:55:53 GMT",
+          "date": "Tue, 22 Dec 2026 19:01:19 GMT",
           "server": "uvicorn",
           "content-length": "21",
           "content-type": "text/plain; charset=utf-8"
@@ -40,7 +40,7 @@
       ],
       "meta": {
         "generation": {
-          "time": 0.05284274500445463,
+          "time": 0.007228137998026796,
           "mode": "positive"
         },
         "components": {
@@ -51,7 +51,7 @@
           "name": "coverage",
           "data": {
             "type": "CoveragePhaseData",
-            "description": "Valid object",
+            "description": "Object with valid 'name' value: Near-boundary length string",
             "location": null,
             "parameter": "application/json",
             "parameter_location": "BODY",
@@ -78,7 +78,7 @@
       "path_parameters": {},
       "query": {},
       "case_headers": {
-        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0"
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjYwMjQsImV4cCI6MTc5Nzk2NjkyNH0.e4gcu4DcdnuKFTuP5jTiVXLbRlpMi_d5TkT0FW3zlrM"
       },
       "cookies": {
         "dp_access": ""
@@ -87,7 +87,7 @@
         "encoding": "json",
         "value": {
           "system": "0",
-          "name": "0",
+          "name": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
           "asset_type": "table",
           "description": "",
           "owner_team_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
@@ -102,5 +102,7 @@
       "sent_by_check": false
     }
   ],
-  "aliases": []
+  "aliases": [
+    "5Tv5CT"
+  ]
 }

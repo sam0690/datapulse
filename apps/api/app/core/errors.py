@@ -5,7 +5,7 @@ import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DataError
+from sqlalchemy.exc import DataError, IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 PROBLEM = "application/problem+json"
@@ -36,6 +36,19 @@ def install_error_handlers(app: FastAPI) -> None:
         # A client mistake, not a server fault; the details stay in the log.
         structlog.get_logger().info("rejected_value", error=str(exc.orig)[:200])
         return problem(422, "A value is out of range or contains characters we cannot store")
+
+    @app.exception_handler(IntegrityError)
+    async def _integrity(_: Request, exc: IntegrityError) -> JSONResponse:
+        # Last line of defence: handlers check references first and give field errors. This catches the ones they miss.
+        code = getattr(exc.orig, "sqlstate", None) or getattr(
+            getattr(exc.orig, "__cause__", None), "sqlstate", None
+        )
+        structlog.get_logger().info("rejected_reference", sqlstate=code, error=str(exc.orig)[:200])
+        if code == "23503":
+            return problem(422, "This refers to something that does not exist")
+        if code == "23505":
+            return problem(409, "That already exists")
+        raise exc
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
