@@ -7,7 +7,7 @@ from arq.connections import RedisSettings
 from sqlalchemy import text
 
 from app.core.config import get_settings
-from app.core.db import SessionLocal
+from app.core.db import SessionLocal, engine
 from app.core.logging import setup_logging
 from app.modules.docs import reviews as doc_reviews
 from app.modules.handovers import scheduler as handover_scheduler
@@ -50,6 +50,13 @@ async def overdue_tasks(ctx: dict[str, Any]) -> None:
         log.info("overdue_tasks_notified", count=len(told))
 
 
+async def refresh_dashboard(ctx: dict[str, Any]) -> None:
+    # CONCURRENTLY keeps dashboards readable during the refresh; needs the unique index (migration 0012)
+    async with engine.connect() as conn:
+        await conn.execution_options(isolation_level="AUTOCOMMIT")
+        await conn.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY mv_incident_daily_stats"))
+
+
 def _add_months(d: date, n: int) -> date:
     y, m = divmod(d.year * 12 + d.month - 1 + n, 12)
     return date(y, m + 1, 1)
@@ -81,5 +88,6 @@ class WorkerSettings:
         cron(shift_reminders, second=0, run_at_startup=True),
         cron(doc_review_check, hour=6, minute=0),
         cron(overdue_tasks, minute=10),
+        cron(refresh_dashboard, minute=set(range(0, 60, 5)), second=30),
         cron(ensure_audit_partitions, hour=0, minute=5, run_at_startup=True),
     ]

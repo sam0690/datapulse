@@ -13,6 +13,7 @@ import { useMe } from "./user-context";
 import { cn } from "@/lib/utils";
 
 import { CommandPalette } from "./command-palette";
+import { NotificationBell } from "./notification-bell";
 import { OnShiftChip } from "./on-shift-chip";
 import { Mark } from "./mark";
 
@@ -82,6 +83,7 @@ export function AppHeader() {
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <OnShiftChip />
+            <NotificationBell />
             <button
               type="button"
               onClick={() => setPalette(true)}
