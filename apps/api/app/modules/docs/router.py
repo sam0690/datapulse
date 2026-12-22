@@ -109,6 +109,8 @@ async def submit_review(
 ) -> DocOut:
     p, doc = await _live(s, ref)
     service.submit_for_review(doc, user)
+    await emit(s, "pipeline_doc", doc.id, "pipeline_doc.submitted_review",
+               {"pipeline": p.slug, "actor_id": str(user.id)})  # fmt: skip
     await audit(s, request, actor_id=user.id, action="pipeline_doc.submit_review",
                 entity_type="pipeline_doc", entity_id=doc.id)  # fmt: skip
     await s.commit()

@@ -11,8 +11,10 @@ from app.core.db import SessionLocal
 from app.core.logging import setup_logging
 from app.modules.docs import reviews as doc_reviews
 from app.modules.handovers import scheduler as handover_scheduler
+from app.modules.notifications.overdue import notify_overdue_tasks
 from app.workers import attachments as _attachments  # noqa: F401  (registers outbox handler)
 from app.workers import docs as _docs  # noqa: F401  (registers the PDF handler)
+from app.workers import notifications as _notifications  # noqa: F401  (registers consumers)
 from app.workers.outbox_relay import relay_batch
 
 log = structlog.get_logger()
@@ -39,6 +41,13 @@ async def doc_review_check(ctx: dict[str, Any]) -> None:
         n = await doc_reviews.notify_overdue(s, datetime.now(UTC))
     if n:
         log.info("doc_reviews_due", count=n)
+
+
+async def overdue_tasks(ctx: dict[str, Any]) -> None:
+    async with SessionLocal() as s, s.begin():
+        told = await notify_overdue_tasks(s, datetime.now(UTC).date())
+    if told:
+        log.info("overdue_tasks_notified", count=len(told))
 
 
 def _add_months(d: date, n: int) -> date:
@@ -71,5 +80,6 @@ class WorkerSettings:
         cron(relay_outbox, second=set(range(0, 60, 5)), run_at_startup=True),
         cron(shift_reminders, second=0, run_at_startup=True),
         cron(doc_review_check, hour=6, minute=0),
+        cron(overdue_tasks, minute=10),
         cron(ensure_audit_partitions, hour=0, minute=5, run_at_startup=True),
     ]

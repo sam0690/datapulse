@@ -18,6 +18,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.docs.router import router as docs_router
 from app.modules.handovers.router import router as handovers_router
 from app.modules.incidents.router import router as incidents_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.pipelines.router import router as pipelines_router
 from app.modules.search.router import router as search_router
 from app.modules.shifts.router import router as shifts_router
@@ -56,6 +57,7 @@ api.include_router(search_router)
 api.include_router(shifts_router)
 api.include_router(handovers_router)
 api.include_router(docs_router)
+api.include_router(notifications_router)
 
 
 app.include_router(api)
