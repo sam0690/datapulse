@@ -15,9 +15,11 @@ from app.core.storage import get_storage
 from app.core.ws import router as ws_router
 from app.modules.attachments.router import router as attachments_router
 from app.modules.auth.router import router as auth_router
+from app.modules.handovers.router import router as handovers_router
 from app.modules.incidents.router import router as incidents_router
 from app.modules.pipelines.router import router as pipelines_router
 from app.modules.search.router import router as search_router
+from app.modules.shifts.router import router as shifts_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.teams.router import router as teams_router
 from app.modules.users.router import router as users_router
@@ -50,6 +52,8 @@ api.include_router(incidents_router)
 api.include_router(attachments_router)
 api.include_router(tasks_router)
 api.include_router(search_router)
+api.include_router(shifts_router)
+api.include_router(handovers_router)
 
 
 app.include_router(api)

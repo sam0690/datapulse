@@ -9,6 +9,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.logging import setup_logging
+from app.modules.handovers import scheduler as handover_scheduler
 from app.workers import attachments as _attachments  # noqa: F401  (registers outbox handler)
 from app.workers.outbox_relay import relay_batch
 
@@ -22,6 +23,13 @@ async def startup(ctx: dict[str, Any]) -> None:
 async def relay_outbox(ctx: dict[str, Any]) -> int:
     async with SessionLocal() as s:
         return await relay_batch(s)
+
+
+async def shift_reminders(ctx: dict[str, Any]) -> None:
+    async with SessionLocal() as s, s.begin():
+        done = await handover_scheduler.run(s, datetime.now(UTC))
+    if any(done.values()):
+        log.info("handover_reminders", **done)
 
 
 def _add_months(d: date, n: int) -> date:
@@ -52,5 +60,6 @@ class WorkerSettings:
     functions: list[Any] = []
     cron_jobs = [
         cron(relay_outbox, second=set(range(0, 60, 5)), run_at_startup=True),
+        cron(shift_reminders, second=0, run_at_startup=True),
         cron(ensure_audit_partitions, hour=0, minute=5, run_at_startup=True),
     ]
