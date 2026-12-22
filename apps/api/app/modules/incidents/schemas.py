@@ -132,6 +132,7 @@ class IncidentOut(BaseModel):
     resolved_by: UserBrief | None
     watcher_ids: list[uuid.UUID]
     family_root_id: uuid.UUID | None
+    recurrence_count: int  # incidents in this family, itself included (INC-10)
     tags: list[str]
     version: int
     allowed_transitions: list[str]
@@ -163,3 +164,44 @@ class CauseOut(BaseModel):
     id: int
     name: str
     description: str | None
+
+
+LinkType = Literal["recurrence_of", "duplicate_of", "related_to", "caused_by"]
+
+
+class LinkIn(BaseModel):
+    to_key: str = Field(min_length=1, max_length=40)  # the earlier incident
+    link_type: LinkType
+    similarity_score: float | None = Field(default=None, ge=0, le=1)
+
+
+class IncidentBrief(BaseModel):
+    key: str
+    title: str
+    status: Status
+    severity: Severity
+    pipeline_name: str
+    failed_at: datetime
+    root_cause: str | None
+    resolution: str | None
+    fix_type: str | None
+    cause_category: str | None
+
+
+class LinkOut(BaseModel):
+    id: uuid.UUID
+    link_type: LinkType
+    direction: Literal["outgoing", "incoming"]  # outgoing: this incident is the newer one
+    other: IncidentBrief
+    similarity_score: float | None
+    created_at: datetime
+
+
+class FamilyOut(BaseModel):
+    root: IncidentBrief
+    members: list[IncidentBrief]  # includes the root, oldest first
+    count: int
+
+
+class ReuseFixIn(BaseModel):
+    overwrite: bool = False

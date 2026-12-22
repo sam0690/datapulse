@@ -10,6 +10,7 @@ from app.core.concurrency import check_if_match, etag
 from app.core.errors import ProblemError
 from app.core.rbac import RANK, require_role, user_rank
 from app.modules.auth.deps import CurrentUser, Session
+from app.modules.incidents import links as link_svc
 from app.modules.incidents import service, workflow
 from app.modules.incidents.models import (
     CauseCategory,
@@ -22,9 +23,13 @@ from app.modules.incidents.schemas import (
     CommentIn,
     CommentOut,
     EventOut,
+    FamilyOut,
     IncidentCreate,
     IncidentOut,
     IncidentPatch,
+    LinkIn,
+    LinkOut,
+    ReuseFixIn,
     TransitionIn,
 )
 from app.modules.users.models import User
@@ -201,3 +206,55 @@ async def unwatch(key: str, s: Session, me: CurrentUser) -> None:
     if w:
         await s.delete(w)
         await s.commit()
+
+
+# ---- links, family, reuse fix (INC-9, INC-10) ------------------------------------------------
+
+
+@router.get("/incidents/{key}/links", response_model=list[LinkOut])
+async def get_links(key: str, s: Session, _: CurrentUser) -> list[LinkOut]:
+    return await link_svc.list_links(s, await service.get_by_key(s, key))
+
+
+@router.post("/incidents/{key}/links", response_model=list[LinkOut], status_code=201)
+async def create_link(
+    key: str, body: LinkIn, s: Session, request: Request, me: Writer
+) -> list[LinkOut]:
+    inc = await service.get_by_key(s, key)
+    link = await link_svc.add_link(s, inc, body, me)
+    await audit(s, request, actor_id=me.id, action="link", entity_type="incident", entity_id=inc.id,
+                after={"link_type": link.link_type, "to": body.to_key})  # fmt: skip
+    await s.commit()
+    return await link_svc.list_links(s, inc)
+
+
+@router.delete("/incidents/{key}/links/{link_id}", status_code=204)
+async def delete_link(
+    key: str, link_id: uuid.UUID, s: Session, request: Request, me: Writer
+) -> None:
+    inc = await service.get_by_key(s, key)
+    link = await link_svc.remove_link(s, inc, link_id, me)
+    await audit(s, request, actor_id=me.id, action="unlink", entity_type="incident", entity_id=inc.id,
+                before={"link_type": link.link_type})  # fmt: skip
+    await s.commit()
+
+
+@router.get("/incidents/{key}/family", response_model=FamilyOut)
+async def get_family(key: str, s: Session, _: CurrentUser) -> FamilyOut:
+    return await link_svc.family(s, await service.get_by_key(s, key))
+
+
+@router.post("/incidents/{key}/reuse-fix", response_model=IncidentOut)
+async def reuse_fix(
+    key: str, s: Session, request: Request, response: Response, me: Writer,
+    body: ReuseFixIn | None = None, if_match: IfMatch = None,
+) -> IncidentOut:  # fmt: skip
+    inc = await service.get_by_key(s, key)
+    check_if_match(inc.version, if_match)
+    info = await link_svc.reuse_fix(s, inc, body or ReuseFixIn(), me)
+    await audit(s, request, actor_id=me.id, action="reuse_fix", entity_type="incident", entity_id=inc.id,
+                after=info)  # fmt: skip
+    await s.commit()
+    await s.refresh(inc)
+    response.headers["ETag"] = etag(inc.version)
+    return await service.to_out(s, inc)

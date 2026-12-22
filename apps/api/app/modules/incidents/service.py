@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -265,6 +265,11 @@ async def to_out(s: AsyncSession, inc: Incident) -> IncidentOut:
             select(IncidentWatcher.user_id).where(IncidentWatcher.incident_id == inc.id)
         )
     ).all()
+    family = await s.scalar(
+        select(func.count())
+        .select_from(Incident)
+        .where(Incident.family_root_id == inc.family_root_id, Incident.deleted_at.is_(None))
+    )
     return IncidentOut(
         id=inc.id, key=inc.key, title=inc.title, status=inc.status, severity=inc.severity,
         environment=inc.environment, source=inc.source,
@@ -281,7 +286,7 @@ async def to_out(s: AsyncSession, inc: Incident) -> IncidentOut:
         reporter=users[inc.reporter_id],
         assignee=users.get(inc.assignee_id) if inc.assignee_id else None,
         resolved_by=users.get(inc.resolved_by_id) if inc.resolved_by_id else None,
-        watcher_ids=sorted(watchers), family_root_id=inc.family_root_id, tags=inc.tags,
+        watcher_ids=sorted(watchers), family_root_id=inc.family_root_id, recurrence_count=family or 1, tags=inc.tags,
         version=inc.version, allowed_transitions=workflow.allowed_next(inc.status),
         created_at=inc.created_at, updated_at=inc.updated_at,
     )  # fmt: skip
