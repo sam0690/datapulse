@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/*
+ * Design deal (design-taste-frontend, software kind): palette "white-link-blue", type "chivo"
+ * (Chivo + Chivo Mono), radius "sharp". Interface stays 90-95% neutral; one accent drives
+ * buttons, links and focus. Status colours exist only to show state (severity, health).
+ */
+:root {
+  --bg: #ffffff;
+  --surface: #f4f4f4;
+  --ink: #111111;
+  --muted: #5a5a5a; /* >= 4.5:1 on --bg and --surface; labels and meta only */
+  --line: rgb(17 17 17 / 0.13);
+  --action: #1a4be0;
+  --action-hover: #1540c4;
+  --action-ink: #ffffff;
+
+  --sev1: #b3261e;
+  --sev2: #b45309;
+  --sev3: #7a5d00;
+  --sev4: #5a5a5a;
+  --ok: #18794e;
+
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --nav: 56px;
+  --gut: 24px;
+}
+@media (min-width: 1024px) {
+  :root {
+    --gut: 32px;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-ink: var(--action-ink);
+  --color-sev1: var(--sev1);
+  --color-sev2: var(--sev2);
+  --color-sev3: var(--sev3);
+  --color-sev4: var(--sev4);
+  --color-ok: var(--ok);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --font-sans: var(--font-chivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-chivo-mono), ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin: 0;
+}
+
+/* One link look: ink, with an underline that draws on hover. */
+.link {
+  color: var(--action);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.2s ease;
+}
+.link:hover {
+  background-size: 100% 1px;
+}
+
+/* Focus ring never animates (a11y rule of the system). */
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding-inline: var(--gut);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gut);
+  top: 8px;
+  z-index: 30;
+  transform: translateY(-200%);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 8px 16px;
+  border-radius: var(--r-sm);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
