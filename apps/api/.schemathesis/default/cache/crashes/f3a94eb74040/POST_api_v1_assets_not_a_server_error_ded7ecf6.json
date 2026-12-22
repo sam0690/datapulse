@@ -1,0 +1,106 @@
+{
+  "operation": "POST /api/v1/assets",
+  "method": "POST",
+  "path_template": "/api/v1/assets",
+  "fingerprint": "ded7ecf6",
+  "case_id": "5Tv5CT",
+  "code_sample": "curl -X POST -H 'Cookie: dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0' -H 'Content-Type: application/json' -d '{\"system\": \"0\", \"name\": \"0\", \"asset_type\": \"table\", \"description\": \"\", \"owner_team_id\": \"e3e70682-c209-1cac-a29f-6fbed82c07cd\", \"contains_pii\": false, \"schema_url\": \"\"}' http://localhost:8200/api/v1/assets",
+  "sequence": [
+    {
+      "method": "POST",
+      "url": "http://localhost:8200/api/v1/assets",
+      "url_template": "http://localhost:8200/api/v1/assets",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0",
+        "X-Schemathesis-TestCaseId": "5Tv5CT",
+        "Content-Type": "application/json",
+        "Content-Length": "168"
+      },
+      "response": {
+        "status_code": 500,
+        "headers": {
+          "date": "Tue, 22 Dec 2026 18:55:53 GMT",
+          "server": "uvicorn",
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": "Internal Server Error"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "not_a_server_error",
+          "status": "failure",
+          "message": "Server error"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.05284274500445463,
+          "mode": "positive"
+        },
+        "components": {
+          "COOKIE": "positive",
+          "BODY": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Valid object",
+            "location": null,
+            "parameter": "application/json",
+            "parameter_location": "BODY",
+            "scenario": "valid_object"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [
+          [
+            "body",
+            "owner_team_id"
+          ]
+        ],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "COOKIE": {
+            "dp_access": ""
+          }
+        }
+      },
+      "path": "/api/v1/assets",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0"
+      },
+      "cookies": {
+        "dp_access": ""
+      },
+      "case_body": {
+        "encoding": "json",
+        "value": {
+          "system": "0",
+          "name": "0",
+          "asset_type": "table",
+          "description": "",
+          "owner_team_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+          "contains_pii": false,
+          "schema_url": ""
+        }
+      },
+      "media_type": "application/json",
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "POST /api/v1/assets",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

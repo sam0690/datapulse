@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     storage_bucket_attachments: str = "datapulse-attachments-dev"
     storage_bucket_exports: str = "datapulse-exports-dev"
 
+    clamd_host: str | None = None  # set in prod; None skips virus scanning (dev)
+    clamd_port: int = 3310
+
     # ponytail: HS256 shared secret, one service signs and verifies. Move to EdDSA + kid
     # rotation (PRD §12) when a second service needs to verify tokens.
     jwt_secret: str = "dev-only-change-me-dev-only-change-me"

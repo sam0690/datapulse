@@ -1,0 +1,114 @@
+{
+  "operation": "PATCH /api/v1/users/{user_id}",
+  "method": "PATCH",
+  "path_template": "/api/v1/users/{user_id}",
+  "fingerprint": "383d9f2c",
+  "case_id": "LEAEIa",
+  "code_sample": "curl -X PATCH -H 'Cookie: dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0' -H 'Content-Type: application/json' -d '{\"full_name\": \"0\", \"is_active\": null}' http://localhost:8200/api/v1/users/738691d3-fc44-4949-9cb2-388e0803a7b5",
+  "sequence": [
+    {
+      "method": "PATCH",
+      "url": "http://localhost:8200/api/v1/users/738691d3-fc44-4949-9cb2-388e0803a7b5",
+      "url_template": "http://localhost:8200/api/v1/users/{user_id}",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0",
+        "X-Schemathesis-TestCaseId": "LEAEIa",
+        "Content-Type": "application/json",
+        "Content-Length": "37"
+      },
+      "response": {
+        "status_code": 500,
+        "headers": {
+          "date": "Tue, 22 Dec 2026 18:57:12 GMT",
+          "server": "uvicorn",
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": "Internal Server Error"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "not_a_server_error",
+          "status": "failure",
+          "message": "Server error"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 5.4283998906612396e-05,
+          "mode": "positive"
+        },
+        "components": {
+          "PATH": "positive",
+          "COOKIE": "positive",
+          "BODY": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Object with all required and a subset of optional properties",
+            "location": null,
+            "parameter": "application/json",
+            "parameter_location": "BODY",
+            "scenario": "object_required_and_optional"
+          }
+        },
+        "pool_draws": [
+          {
+            "location": "path",
+            "parameter_name": "user_id",
+            "resource_name": "User",
+            "resource_field": "id",
+            "source_operation": "PUT /api/v1/users/{user_id}/roles",
+            "source_status": 200,
+            "source_identity": null,
+            "source_input": true,
+            "source_query": null
+          }
+        ],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "PATH": {
+            "user_id": "738691d3-fc44-4949-9cb2-388e0803a7b5"
+          },
+          "COOKIE": {
+            "dp_access": ""
+          }
+        }
+      },
+      "path": "/api/v1/users/{user_id}",
+      "path_parameters": {
+        "user_id": "738691d3-fc44-4949-9cb2-388e0803a7b5"
+      },
+      "query": {},
+      "case_headers": {
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0"
+      },
+      "cookies": {
+        "dp_access": ""
+      },
+      "case_body": {
+        "encoding": "json",
+        "value": {
+          "full_name": "0",
+          "is_active": null
+        }
+      },
+      "media_type": "application/json",
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "PATCH /api/v1/users/{user_id}",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

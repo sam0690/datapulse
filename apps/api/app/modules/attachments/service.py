@@ -7,6 +7,8 @@ import structlog
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import clamav
+from app.core.config import get_settings
 from app.core.storage import get_storage
 from app.modules.attachments import files
 from app.modules.attachments.models import Attachment
@@ -31,7 +33,8 @@ def _thumbnail(data: bytes) -> bytes:
 async def process_attachment(s: AsyncSession, attachment_id: uuid.UUID) -> str:
     """Worker step after upload: magic bytes, checksum, thumbnail. Returns the new scan_status.
 
-    ponytail: no virus scan yet. `infected` is reserved for ClamAV; wire it in before prod (Phase 6).
+    With CLAMD_HOST set, the bytes are scanned too. If clamd is down this raises, the outbox retries, and
+    the attachment stays `pending` (and undownloadable) until a scan has actually happened.
     """
     a = await s.get(Attachment, attachment_id)
     if a is None or a.scan_status != "pending":
@@ -48,6 +51,11 @@ async def process_attachment(s: AsyncSession, attachment_id: uuid.UUID) -> str:
     data = await st.get_bytes(bucket, a.storage_key)
     if not files.matches_magic(a.content_type, data[:32]):
         return await reject("content does not match declared type")
+    if get_settings().clamd_host and (found := await clamav.scan(data)):
+        log.warning("attachment_infected", id=str(a.id), signature=found)
+        await st.delete(bucket, a.storage_key)
+        a.scan_status = "infected"
+        return "infected"
     a.checksum_sha256 = hashlib.sha256(data).hexdigest()
     if files.ALLOWED[a.content_type][2]:
         try:

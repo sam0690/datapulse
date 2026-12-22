@@ -1,0 +1,160 @@
+{
+  "operation": "GET /api/v1/incidents",
+  "method": "GET",
+  "path_template": "/api/v1/incidents",
+  "fingerprint": "9f6fe8b0",
+  "case_id": "kalnIw",
+  "code_sample": "curl -X GET -H 'Cookie: dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0' 'http://localhost:8200/api/v1/incidents?q=00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000&sort=relevance&status=open&severity=sev1&pipeline_id=e3e70682-c209-1cac-a29f-6fbed82c07cd&cause_category_id=9223372036854775808&assignee_id=e3e70682-c209-1cac-a29f-6fbed82c07cd&resolved_by_id=e3e70682-c209-1cac-a29f-6fbed82c07cd&reporter_id=e3e70682-c209-1cac-a29f-6fbed82c07cd&environment=prod&tag=&from=2000-01-01T00%3A00%3A00Z&to=2000-01-01T00%3A00%3A00Z&limit=50&cursor='",
+  "sequence": [
+    {
+      "method": "GET",
+      "url": "http://localhost:8200/api/v1/incidents?q=00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000&sort=relevance&status=open&severity=sev1&pipeline_id=e3e70682-c209-1cac-a29f-6fbed82c07cd&cause_category_id=9223372036854775808&assignee_id=e3e70682-c209-1cac-a29f-6fbed82c07cd&resolved_by_id=e3e70682-c209-1cac-a29f-6fbed82c07cd&reporter_id=e3e70682-c209-1cac-a29f-6fbed82c07cd&environment=prod&tag=&from=2000-01-01T00%3A00%3A00Z&to=2000-01-01T00%3A00%3A00Z&limit=50&cursor=",
+      "url_template": "http://localhost:8200/api/v1/incidents",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0",
+        "X-Schemathesis-TestCaseId": "kalnIw"
+      },
+      "response": {
+        "status_code": 500,
+        "headers": {
+          "date": "Tue, 22 Dec 2026 18:56:48 GMT",
+          "server": "uvicorn",
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": "Internal Server Error"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "not_a_server_error",
+          "status": "failure",
+          "message": "Server error"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.00030020899430382997,
+          "mode": "positive"
+        },
+        "components": {
+          "COOKIE": "positive",
+          "QUERY": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Number beyond common integer widths",
+            "location": null,
+            "parameter": "cause_category_id",
+            "parameter_location": "QUERY",
+            "scenario": "large_number"
+          }
+        },
+        "pool_draws": [
+          {
+            "location": "query",
+            "parameter_name": "pipeline_id",
+            "resource_name": "Pipeline",
+            "resource_field": "id",
+            "source_operation": "POST /api/v1/incidents/similar",
+            "source_status": 200,
+            "source_identity": null,
+            "source_input": true,
+            "source_query": null
+          }
+        ],
+        "pool_misses": [
+          [
+            "query",
+            "cause_category_id"
+          ],
+          [
+            "query",
+            "assignee_id"
+          ],
+          [
+            "query",
+            "resolved_by_id"
+          ],
+          [
+            "query",
+            "reporter_id"
+          ]
+        ],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "COOKIE": {
+            "dp_access": ""
+          },
+          "QUERY": {
+            "q": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "sort": "relevance",
+            "status": [
+              "open"
+            ],
+            "severity": [
+              "sev1"
+            ],
+            "pipeline_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+            "cause_category_id": 9223372036854775808,
+            "assignee_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+            "resolved_by_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+            "reporter_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+            "environment": "prod",
+            "tag": "",
+            "from": "2000-01-01T00:00:00Z",
+            "to": "2000-01-01T00:00:00Z",
+            "limit": 50,
+            "cursor": ""
+          }
+        }
+      },
+      "path": "/api/v1/incidents",
+      "path_parameters": {},
+      "query": {
+        "q": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "sort": "relevance",
+        "status": [
+          "open"
+        ],
+        "severity": [
+          "sev1"
+        ],
+        "pipeline_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+        "cause_category_id": "9223372036854775808",
+        "assignee_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+        "resolved_by_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+        "reporter_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+        "environment": "prod",
+        "tag": "",
+        "from": "2000-01-01T00:00:00Z",
+        "to": "2000-01-01T00:00:00Z",
+        "limit": "50",
+        "cursor": ""
+      },
+      "case_headers": {
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0"
+      },
+      "cookies": {
+        "dp_access": ""
+      },
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/v1/incidents",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

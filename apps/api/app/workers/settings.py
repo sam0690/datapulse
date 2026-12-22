@@ -9,6 +9,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.core.db import SessionLocal, engine
 from app.core.logging import setup_logging
+from app.modules.attachments.cleanup import delete_orphan_uploads
 from app.modules.docs import reviews as doc_reviews
 from app.modules.handovers import scheduler as handover_scheduler
 from app.modules.notifications.overdue import notify_overdue_tasks
@@ -57,6 +58,11 @@ async def refresh_dashboard(ctx: dict[str, Any]) -> None:
         await conn.execute(text("REFRESH MATERIALIZED VIEW CONCURRENTLY mv_incident_daily_stats"))
 
 
+async def orphan_uploads(ctx: dict[str, Any]) -> None:
+    async with SessionLocal() as s:
+        await delete_orphan_uploads(s, datetime.now(UTC))
+
+
 def _add_months(d: date, n: int) -> date:
     y, m = divmod(d.year * 12 + d.month - 1 + n, 12)
     return date(y, m + 1, 1)
@@ -88,6 +94,7 @@ class WorkerSettings:
         cron(shift_reminders, second=0, run_at_startup=True),
         cron(doc_review_check, hour=6, minute=0),
         cron(overdue_tasks, minute=10),
+        cron(orphan_uploads, hour=3, minute=20),
         cron(refresh_dashboard, minute=set(range(0, 60, 5)), second=30),
         cron(ensure_audit_partitions, hour=0, minute=5, run_at_startup=True),
     ]

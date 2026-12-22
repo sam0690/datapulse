@@ -1,0 +1,103 @@
+{
+  "operation": "PATCH /api/v1/admin/cause-categories/{cause_id}",
+  "method": "PATCH",
+  "path_template": "/api/v1/admin/cause-categories/{cause_id}",
+  "fingerprint": "01560c2c",
+  "case_id": "YOJEY3",
+  "code_sample": "curl -X PATCH -H 'Cookie: dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0' -H 'Content-Type: application/json' -d '{\"name\": \"0\", \"description\": \"\", \"is_active\": null}' http://localhost:8200/api/v1/admin/cause-categories/9223372036854775808",
+  "sequence": [
+    {
+      "method": "PATCH",
+      "url": "http://localhost:8200/api/v1/admin/cause-categories/9223372036854775808",
+      "url_template": "http://localhost:8200/api/v1/admin/cause-categories/{cause_id}",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0",
+        "X-Schemathesis-TestCaseId": "YOJEY3",
+        "Content-Type": "application/json",
+        "Content-Length": "51"
+      },
+      "response": {
+        "status_code": 500,
+        "headers": {
+          "date": "Tue, 22 Dec 2026 18:55:52 GMT",
+          "server": "uvicorn",
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": "Internal Server Error"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "not_a_server_error",
+          "status": "failure",
+          "message": "Server error"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.00017497398948762566,
+          "mode": "positive"
+        },
+        "components": {
+          "PATH": "positive",
+          "COOKIE": "positive",
+          "BODY": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Number beyond common integer widths",
+            "location": null,
+            "parameter": "cause_id",
+            "parameter_location": "PATH",
+            "scenario": "large_number"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "PATH": {
+            "cause_id": 9223372036854775808
+          },
+          "COOKIE": {
+            "dp_access": ""
+          }
+        }
+      },
+      "path": "/api/v1/admin/cause-categories/{cause_id}",
+      "path_parameters": {
+        "cause_id": "9223372036854775808"
+      },
+      "query": {},
+      "case_headers": {
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0"
+      },
+      "cookies": {
+        "dp_access": ""
+      },
+      "case_body": {
+        "encoding": "json",
+        "value": {
+          "name": "0",
+          "description": "",
+          "is_active": null
+        }
+      },
+      "media_type": "application/json",
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "PATCH /api/v1/admin/cause-categories/{cause_id}",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

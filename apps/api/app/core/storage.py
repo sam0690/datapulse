@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime
 from functools import lru_cache
 from typing import Any
 
@@ -73,6 +74,19 @@ class StorageService:
         await asyncio.to_thread(
             self._client.put_object, Bucket=bucket, Key=key, Body=data, ContentType=content_type
         )
+
+    async def list_objects(self, bucket: str, prefix: str = "") -> list[tuple[str, datetime]]:
+        """(key, last modified) for everything under prefix. ponytail: fine for nightly housekeeping, not for requests."""
+
+        def _list() -> list[tuple[str, datetime]]:
+            out: list[tuple[str, datetime]] = []
+            for page in self._client.get_paginator("list_objects_v2").paginate(
+                Bucket=bucket, Prefix=prefix
+            ):
+                out += [(o["Key"], o["LastModified"]) for o in page.get("Contents", [])]
+            return out
+
+        return await asyncio.to_thread(_list)
 
     async def delete(self, bucket: str, key: str) -> None:
         await asyncio.to_thread(self._client.delete_object, Bucket=bucket, Key=key)

@@ -22,7 +22,8 @@ WINDOW_DAYS = 90
 _env = Environment(
     loader=FileSystemLoader(Path(__file__).parent / "templates"),
     undefined=StrictUndefined,
-    autoescape=False,  # markdown, not HTML: the web app sanitises when it renders
+    # markdown, not HTML: the web app sanitises it and the HTML export disables raw HTML
+    autoescape=False,  # nosec B701
     trim_blocks=False,
     keep_trailing_newline=True,
 )

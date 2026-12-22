@@ -1,0 +1,108 @@
+{
+  "operation": "POST /api/v1/tasks/bulk",
+  "method": "POST",
+  "path_template": "/api/v1/tasks/bulk",
+  "fingerprint": "3186cfd8",
+  "case_id": "DL7kLl",
+  "code_sample": "curl -X POST -H 'Cookie: dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0' -H 'Content-Type: application/json' -d '{\"keys\": [\"[Filtered]\"], \"assignee_id\": \"e3e70682-c209-1cac-a29f-6fbed82c07cd\", \"priority\": null, \"status_id\": \"309e50f1-aa59-4737-8f2c-c7e3080aea35\"}' http://localhost:8200/api/v1/tasks/bulk",
+  "sequence": [
+    {
+      "method": "POST",
+      "url": "http://localhost:8200/api/v1/tasks/bulk",
+      "url_template": "http://localhost:8200/api/v1/tasks/bulk",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0",
+        "X-Schemathesis-TestCaseId": "DL7kLl",
+        "Content-Type": "application/json",
+        "Content-Length": "222"
+      },
+      "response": {
+        "status_code": 500,
+        "headers": {
+          "date": "Tue, 22 Dec 2026 18:58:07 GMT",
+          "server": "uvicorn",
+          "content-length": "21",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": "Internal Server Error"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "not_a_server_error",
+          "status": "failure",
+          "message": "Server error"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.040564589013229124,
+          "mode": "positive"
+        },
+        "components": {
+          "COOKIE": "positive",
+          "BODY": "positive"
+        },
+        "phase": {
+          "name": "fuzzing",
+          "data": {
+            "type": "FuzzingPhaseData",
+            "description": "Positive test case",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "mutations": []
+          }
+        },
+        "pool_draws": [
+          {
+            "location": "body",
+            "parameter_name": "status_id",
+            "resource_name": "Status",
+            "resource_field": "id",
+            "source_operation": "GET /api/v1/boards",
+            "source_status": 200,
+            "source_identity": null,
+            "source_input": false,
+            "source_query": {
+              "include_archived": "true"
+            }
+          }
+        ],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {}
+      },
+      "path": "/api/v1/tasks/bulk",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {
+        "Cookie": "dp_access=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNThlZmNiZS1mODQ0LTQyMTMtOWE0NS1hODNhNWI0MTczZGUiLCJpYXQiOjE3OTc5NjU2OTAsImV4cCI6MTc5Nzk2NjU5MH0.gW_yvZfFj9yznG19lRKQnD78dQvNTTqGGkU83GYfED0"
+      },
+      "cookies": {},
+      "case_body": {
+        "encoding": "json",
+        "value": {
+          "keys": [
+            "[Filtered]"
+          ],
+          "assignee_id": "e3e70682-c209-1cac-a29f-6fbed82c07cd",
+          "priority": null,
+          "status_id": "309e50f1-aa59-4737-8f2c-c7e3080aea35"
+        }
+      },
+      "media_type": "application/json",
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "POST /api/v1/tasks/bulk",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

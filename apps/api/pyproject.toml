@@ -25,11 +25,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "bandit>=1.9.4",
     "httpx>=0.29.0",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
+    "schemathesis>=4.36.5",
 ]
 
 [tool.pytest.ini_options]
@@ -54,3 +56,8 @@ files = ["app", "tests"]
 [[tool.mypy.overrides]]
 module = ["boto3", "botocore.*", "asyncpg", "weasyprint"]
 ignore_missing_imports = true
+
+# Reviewed 2026-12. B101: asserts only narrow types for mypy. B608: every SQL f-string interpolates fragments built
+# from literals in the same function (WHERE clauses, scope filters); all user values go through bound parameters.
+[tool.bandit]
+skips = ["B101", "B608"]
