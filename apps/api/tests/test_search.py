@@ -46,6 +46,7 @@ async def test_global_search_spans_incidents_tasks_and_pipelines(
         "incidents": [],
         "tasks": [],
         "pipelines": [],
+        "docs": [],
     }
     assert (await client.get("/api/v1/search", params={"q": ""})).status_code == 422
     assert (
