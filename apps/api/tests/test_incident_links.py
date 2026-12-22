@@ -26,9 +26,9 @@ async def mk(client: AsyncClient, pl: dict[str, Any], **kw: Any) -> dict[str, An
 
 
 async def pl(client: AsyncClient) -> dict[str, Any]:
-    return (
-        await client.post("/api/v1/pipelines", json={"name": f"pl-{uuid.uuid4().hex[:8]}"})
-    ).json()  # type: ignore[no-any-return]
+    r = await client.post("/api/v1/pipelines", json={"name": f"pl-{uuid.uuid4().hex[:8]}"})
+    out: dict[str, Any] = r.json()
+    return out
 
 
 async def link(
@@ -142,6 +142,10 @@ async def test_unlink_splits_family_and_keeps_descendants_with_their_parent(
     assert (await client.delete(f"{BASE}/{b['key']}/links/{uuid.uuid4()}")).status_code == 404
 
 
+def hdr(v: int) -> dict[str, str]:
+    return {"If-Match": f'"{v}"'}
+
+
 async def test_reuse_fix_copies_resolution_once(
     client: AsyncClient, make_user: UserFactory
 ) -> None:
@@ -152,7 +156,6 @@ async def test_reuse_fix_copies_resolution_once(
     await client.patch(f"{BASE}/{a['key']}", json={"cause_category_id": 1, "root_cause": "Renamed table", "resolution": steps, "fix_type": "config_change"},
                        headers={"If-Match": '"1"'})  # fmt: skip
     url = f"{BASE}/{b['key']}/reuse-fix"
-    hdr = lambda v: {"If-Match": f'"{v}"'}  # noqa: E731
     assert (await client.post(url, headers=hdr(1))).status_code == 409  # not linked yet
     await link(client, b, a)
     b2 = await get(client, b)
