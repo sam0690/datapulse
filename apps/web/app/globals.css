@@ -70,13 +70,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3 {
-  font-weight: 500;
-  letter-spacing: -0.036em;
-  line-height: 1.1;
-  margin: 0;
+/* In a layer, so Tailwind utilities (mb-*, text-*) can still override these. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+    letter-spacing: -0.036em;
+    line-height: 1.1;
+    margin: 0;
+  }
 }
 
 /* One link look: ink, with an underline that draws on hover. */

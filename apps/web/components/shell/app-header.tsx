@@ -25,15 +25,32 @@ export function AppHeader() {
 
   React.useEffect(() => setOpen(false), [path]);
   React.useEffect(() => {
+    /* Keyboard-first for people on shift: c = log incident, / = search, g then i/p = go to. */
+    let g = 0;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPalette((p) => !p);
+        return;
+      }
+      const el = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || el.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      if (Date.now() - g < 1000 && (e.key === "i" || e.key === "p")) {
+        router.push(e.key === "i" ? "/incidents" : "/pipelines");
+        g = 0;
+      } else if (e.key === "g") g = Date.now();
+      else if (e.key === "c" && hasRole(me.roles, "monitor")) router.push("/incidents/new");
+      else if (e.key === "/") {
+        const q = document.getElementById("q");
+        if (q) {
+          e.preventDefault();
+          q.focus();
+        } else setPalette(true);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [me.roles, router]);
 
   const link = (href: string) => path === href || path.startsWith(href + "/");
 
