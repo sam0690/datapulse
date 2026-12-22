@@ -1,0 +1,165 @@
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+Severity = Literal["sev1", "sev2", "sev3", "sev4"]
+Status = Literal["open", "investigating", "mitigated", "resolved", "closed", "reopened"]
+Env = Literal["prod", "staging", "dev"]
+FixType = Literal[
+    "rerun", "code_fix", "config_change", "upstream_fix", "data_patch", "infra", "other"
+]
+Tags: Any = Field(default_factory=list, max_length=20)
+
+
+def _not_future(v: datetime | None) -> datetime | None:
+    if v is not None:
+        if v.tzinfo is None:
+            raise ValueError("Timestamps need a timezone, e.g. 2026-12-20T03:14:07Z")
+        if v > datetime.now(UTC) + timedelta(minutes=5):
+            raise ValueError("Time is in the future")
+    return v
+
+
+class IncidentCreate(BaseModel):
+    pipeline_id: uuid.UUID
+    title: str = Field(min_length=1, max_length=300)
+    failed_at: datetime
+    severity: Severity
+    error_message: str = Field(min_length=1, max_length=20_000)
+    detected_at: datetime | None = None
+    environment: Env = "prod"
+    run_id: str | None = Field(default=None, max_length=200)
+    run_url: str | None = Field(default=None, max_length=2000)
+    error_log: str | None = Field(default=None, max_length=1_048_576)
+    affected_assets: list[str] = Tags
+    impact: str | None = Field(default=None, max_length=10_000)
+    tags: list[str] = Tags
+    assignee_id: uuid.UUID | None = None
+
+    _t = field_validator("failed_at", "detected_at")(_not_future)
+
+    @model_validator(mode="after")
+    def _order(self) -> "IncidentCreate":
+        if self.detected_at and self.detected_at < self.failed_at - timedelta(days=1):
+            raise ValueError("detected_at cannot be more than a day before failed_at")
+        return self
+
+
+class IncidentPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    severity: Severity | None = None
+    environment: Env | None = None
+    failed_at: datetime | None = None
+    detected_at: datetime | None = None
+    run_id: str | None = Field(default=None, max_length=200)
+    run_url: str | None = Field(default=None, max_length=2000)
+    error_message: str | None = Field(default=None, min_length=1, max_length=20_000)
+    error_log: str | None = Field(default=None, max_length=1_048_576)
+    affected_assets: list[str] | None = Field(default=None, max_length=20)
+    impact: str | None = Field(default=None, max_length=10_000)
+    tags: list[str] | None = Field(default=None, max_length=20)
+    assignee_id: uuid.UUID | None = None
+    cause_category_id: int | None = None
+    root_cause: str | None = Field(default=None, max_length=50_000)
+    failure_reason: str | None = Field(default=None, max_length=1000)
+    resolution: str | None = Field(default=None, max_length=50_000)
+    fix_type: FixType | None = None
+    is_workaround: bool | None = None
+    resolved_by_id: uuid.UUID | None = None
+
+    _t = field_validator("failed_at", "detected_at")(_not_future)
+
+
+class TransitionIn(BaseModel):
+    to_status: Status
+    # Fields that may be supplied together with the transition (INC-6 on resolve).
+    cause_category_id: int | None = None
+    root_cause: str | None = Field(default=None, max_length=50_000)
+    failure_reason: str | None = Field(default=None, max_length=1000)
+    resolution: str | None = Field(default=None, max_length=50_000)
+    fix_type: FixType | None = None
+    is_workaround: bool | None = None
+    resolved_by_id: uuid.UUID | None = None
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class UserBrief(BaseModel):
+    id: uuid.UUID
+    full_name: str
+
+
+class PipelineBrief(BaseModel):
+    id: uuid.UUID
+    name: str
+    slug: str
+    criticality: str
+
+
+class IncidentOut(BaseModel):
+    id: uuid.UUID
+    key: str
+    title: str
+    status: Status
+    severity: Severity
+    environment: Env
+    source: str
+    pipeline: PipelineBrief
+    failed_at: datetime
+    detected_at: datetime
+    acknowledged_at: datetime | None
+    mitigated_at: datetime | None
+    resolved_at: datetime | None
+    closed_at: datetime | None
+    time_to_detect_s: float  # INC-12: detected_at - failed_at
+    time_to_resolve_s: float | None  # INC-12: resolved_at - detected_at
+    run_id: str | None
+    run_url: str | None
+    error_message: str
+    error_log: str | None
+    affected_assets: list[str]
+    impact: str | None
+    cause_category_id: int | None
+    cause_category: str | None
+    root_cause: str | None
+    failure_reason: str | None
+    resolution: str | None
+    fix_type: str | None
+    is_workaround: bool
+    reporter: UserBrief
+    assignee: UserBrief | None
+    resolved_by: UserBrief | None
+    watcher_ids: list[uuid.UUID]
+    family_root_id: uuid.UUID | None
+    tags: list[str]
+    version: int
+    allowed_transitions: list[str]
+    created_at: datetime
+    updated_at: datetime
+
+
+class EventOut(BaseModel):
+    id: int
+    event_type: str
+    actor: UserBrief | None
+    data: dict[str, object]
+    created_at: datetime
+
+
+class CommentIn(BaseModel):
+    body: str = Field(min_length=1, max_length=20_000)
+
+
+class CommentOut(BaseModel):
+    id: uuid.UUID
+    author: UserBrief
+    body: str
+    edited_at: datetime | None
+    created_at: datetime
+
+
+class CauseOut(BaseModel):
+    id: int
+    name: str
+    description: str | None

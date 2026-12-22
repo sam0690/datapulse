@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 from app.core.config import get_settings
 from app.core.db import Base
+from app.modules.incidents import models as _incidents  # noqa: F401
 from app.modules.pipelines import models as _pipelines  # noqa: F401
 from app.modules.users import models  # noqa: F401  (register tables)
 

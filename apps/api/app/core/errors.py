@@ -16,7 +16,18 @@ def problem(status: int, detail: str | None = None, **extra: Any) -> JSONRespons
     return JSONResponse(body, status_code=status, media_type=PROBLEM)
 
 
+class ProblemError(Exception):
+    """Domain error rendered as RFC 9457 problem+json, with optional field errors."""
+
+    def __init__(self, status: int, detail: str, **extra: Any) -> None:
+        self.status, self.detail, self.extra = status, detail, extra
+
+
 def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(ProblemError)
+    async def _problem(_: Request, exc: ProblemError) -> JSONResponse:
+        return problem(exc.status, exc.detail, **exc.extra)
+
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         return problem(exc.status_code, str(exc.detail))
