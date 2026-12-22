@@ -11,6 +11,13 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     log_level: str = "INFO"
 
+    # ponytail: HS256 shared secret, one service signs and verifies. Move to EdDSA + kid
+    # rotation (PRD §12) when a second service needs to verify tokens.
+    jwt_secret: str = "dev-only-change-me-dev-only-change-me"
+    access_ttl_minutes: int = 15
+    refresh_ttl_days: int = 7
+    cookie_secure: bool = False  # true behind TLS (prod)
+
 
 @lru_cache
 def get_settings() -> Settings:

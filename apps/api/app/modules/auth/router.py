@@ -1,0 +1,81 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Cookie, HTTPException, Request, Response
+
+from app.core.config import get_settings
+from app.modules.auth import service
+from app.modules.auth.deps import CurrentUser, Session
+from app.modules.auth.schemas import LoginIn, MeOut
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+REFRESH_PATH = "/api/v1/auth"
+
+
+def _set_cookies(resp: Response, t: service.Tokens) -> None:
+    s = get_settings()
+    common = {"httponly": True, "secure": s.cookie_secure, "samesite": "lax"}
+    resp.set_cookie("dp_access", t.access, max_age=s.access_ttl_minutes * 60, path="/", **common)  # type: ignore[arg-type]
+    resp.set_cookie(
+        "dp_refresh",
+        t.refresh,
+        max_age=s.refresh_ttl_days * 86400,
+        path=REFRESH_PATH,
+        **common,  # type: ignore[arg-type]
+    )
+
+
+def _clear(resp: Response) -> None:
+    resp.delete_cookie("dp_access", path="/")
+    resp.delete_cookie("dp_refresh", path=REFRESH_PATH)
+
+
+def _client(req: Request) -> tuple[str | None, str | None]:
+    return req.headers.get("user-agent"), req.client.host if req.client else None
+
+
+@router.post("/login")
+async def login(body: LoginIn, req: Request, resp: Response, s: Session) -> dict[str, str]:
+    try:
+        user = await service.authenticate(s, body.email, body.password)
+    except service.AuthError:
+        raise HTTPException(401, "Invalid email or password") from None
+    _set_cookies(resp, await service.issue(s, user, *_client(req)))
+    await s.commit()
+    return {"status": "ok"}
+
+
+@router.post("/refresh")
+async def refresh(
+    req: Request, resp: Response, s: Session, dp_refresh: Annotated[str | None, Cookie()] = None
+) -> dict[str, str]:
+    if not dp_refresh:
+        raise HTTPException(401, "No refresh token")
+    try:
+        tokens = await service.rotate(s, dp_refresh, *_client(req))
+    except service.AuthError:
+        _clear(resp)
+        raise HTTPException(401, "Invalid refresh token") from None
+    _set_cookies(resp, tokens)
+    await s.commit()
+    return {"status": "ok"}
+
+
+@router.post("/logout", status_code=204)
+async def logout(
+    resp: Response, s: Session, dp_refresh: Annotated[str | None, Cookie()] = None
+) -> None:
+    if dp_refresh:
+        await service.revoke(s, dp_refresh)
+        await s.commit()
+    _clear(resp)
+
+
+@router.get("/me", response_model=MeOut)
+async def me(user: CurrentUser, s: Session) -> MeOut:
+    return MeOut(
+        id=user.id,
+        email=user.email,
+        full_name=user.full_name,
+        timezone=user.timezone,
+        roles=await service.get_roles(s, user.id),
+    )

@@ -1,15 +1,4 @@
-from collections.abc import AsyncIterator
-
-import pytest
-from httpx import ASGITransport, AsyncClient
-
-from app.main import app
-
-
-@pytest.fixture
-async def client() -> AsyncIterator[AsyncClient]:
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
-        yield c
+from httpx import AsyncClient
 
 
 async def test_healthz(client: AsyncClient) -> None:
@@ -33,7 +22,7 @@ async def test_unknown_route_is_problem_json(client: AsyncClient) -> None:
 
 
 async def test_validation_error_is_problem_json(client: AsyncClient) -> None:
-    r = await client.get("/api/v1/_echo", params={"n": "abc"})
+    r = await client.post("/api/v1/auth/login", json={"email": "not-an-email"})
     assert r.status_code == 422
     assert r.headers["content-type"].startswith("application/problem+json")
-    assert r.json()["errors"][0]["loc"][-1] == "n"
+    assert r.json()["errors"][0]["loc"][-1] in ("email", "password")

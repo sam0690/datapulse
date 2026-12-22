@@ -9,6 +9,7 @@ from app.core.db import engine
 from app.core.errors import install_error_handlers
 from app.core.logging import setup_logging
 from app.core.redis import redis_client
+from app.modules.auth.router import router as auth_router
 
 
 @asynccontextmanager
@@ -25,10 +26,7 @@ install_error_handlers(app)
 api = APIRouter(prefix="/api/v1")
 
 
-@api.get("/_echo", include_in_schema=False)
-async def echo(n: int) -> dict[str, int]:
-    # ponytail: throwaway route so the 422 handler has a test target; remove with T0.5.
-    return {"n": n}
+api.include_router(auth_router)
 
 
 app.include_router(api)
