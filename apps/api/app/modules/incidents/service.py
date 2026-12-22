@@ -17,6 +17,7 @@ from app.modules.incidents.models import (
     IncidentLink,
     IncidentWatcher,
 )
+from app.modules.incidents.normalize import fingerprint, normalize
 from app.modules.incidents.schemas import (
     IncidentCreate,
     IncidentOut,
@@ -113,10 +114,12 @@ async def create(s: AsyncSession, data: IncidentCreate, actor: User) -> Incident
 
     new_id = uuid.uuid4()
     key = await next_key(s, "INC")
-    fields = data.model_dump(exclude={"detected_at"})
+    fields = data.model_dump(exclude={"detected_at", "recurrence_of", "recurrence_score"})
     inc = Incident(
         id=new_id, key=key, family_root_id=new_id, reporter_id=actor.id,
-        detected_at=data.detected_at or datetime.now(UTC), **fields,
+        detected_at=data.detected_at or datetime.now(UTC),
+        error_normalized=normalize(data.error_message), error_fingerprint=fingerprint(data.error_message),
+        **fields,
     )  # fmt: skip
     s.add(inc)
     await s.flush()
@@ -167,6 +170,9 @@ async def update(
     old_assignee = inc.assignee_id
     for k in diff:
         setattr(inc, k, changes[k])
+    if "error_message" in diff:
+        inc.error_normalized = normalize(inc.error_message)
+        inc.error_fingerprint = fingerprint(inc.error_message)
     if diff:
         inc.version += 1
         await add_event(s, inc.id, actor.id, "field_updated", {"fields": diff})

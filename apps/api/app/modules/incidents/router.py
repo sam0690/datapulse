@@ -13,6 +13,7 @@ from app.modules.auth.deps import CurrentUser, Session
 from app.modules.incidents import links as link_svc
 from app.modules.incidents import search as search_svc
 from app.modules.incidents import service, workflow
+from app.modules.incidents import similar as similar_svc
 from app.modules.incidents.models import (
     CauseCategory,
     IncidentComment,
@@ -33,6 +34,8 @@ from app.modules.incidents.schemas import (
     LinkOut,
     ReuseFixIn,
     Severity,
+    SimilarIn,
+    SimilarOut,
     Status,
     TransitionIn,
 )
@@ -80,11 +83,29 @@ async def list_incidents(
     return await search_svc.search(s, p)
 
 
+@router.post("/incidents/similar", response_model=list[SimilarOut])
+async def similar_incidents(body: SimilarIn, s: Session, _: Writer) -> list[SimilarOut]:
+    """Top 5 earlier incidents like this error, for the 'Similar incidents' panel."""
+    return await similar_svc.find_similar(s, body)
+
+
 @router.post("/incidents", response_model=IncidentOut, status_code=201)
 async def create_incident(
     body: IncidentCreate, s: Session, request: Request, response: Response, me: Writer
 ) -> IncidentOut:
     inc = await service.create(s, body, me)
+    if body.recurrence_of:
+        await link_svc.add_link(
+            s,
+            inc,
+            LinkIn(
+                to_key=body.recurrence_of,
+                link_type="recurrence_of",
+                similarity_score=body.recurrence_score,
+            ),
+            me,
+        )
+    await s.refresh(inc)  # server-side updated_at after the link's version bump
     out = await service.to_out(s, inc)
     await audit(s, request, actor_id=me.id, action="create", entity_type="incident", entity_id=inc.id,
                 after={"key": inc.key, "severity": inc.severity, "pipeline_id": str(inc.pipeline_id)})  # fmt: skip

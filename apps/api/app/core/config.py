@@ -11,6 +11,12 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     log_level: str = "INFO"
 
+    # Similar-incident ranking weights (PRD §9.2). Tune from incident_links.similarity_score.
+    similar_w_exact: float = 0.5
+    similar_w_trgm: float = 0.3
+    similar_w_fts: float = 0.1
+    similar_w_pipeline: float = 0.1
+
     storage_endpoint_url: str = "http://localhost:9000"
     storage_access_key_id: str = "minioadmin"
     storage_secret_access_key: str = "minioadmin"

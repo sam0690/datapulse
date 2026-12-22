@@ -63,6 +63,7 @@ class Incident(Base):
     error_message: Mapped[str] = mapped_column(Text)
     error_log: Mapped[str | None] = mapped_column(Text)
     error_fingerprint: Mapped[str | None] = mapped_column(Text)
+    error_normalized: Mapped[str | None] = mapped_column(Text)
     affected_assets: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     impact: Mapped[str | None] = mapped_column(Text)
 

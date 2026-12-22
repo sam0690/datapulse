@@ -37,6 +37,9 @@ class IncidentCreate(BaseModel):
     impact: str | None = Field(default=None, max_length=10_000)
     tags: list[str] = Tags
     assignee_id: uuid.UUID | None = None
+    # Link as a recurrence in the same transaction (PRD §7.4): the earlier incident's key.
+    recurrence_of: str | None = Field(default=None, max_length=40)
+    recurrence_score: float | None = Field(default=None, ge=0, le=1)
 
     _t = field_validator("failed_at", "detected_at")(_not_future)
 
@@ -225,3 +228,28 @@ class IncidentListItem(BaseModel):
 class IncidentPage(BaseModel):
     items: list[IncidentListItem]
     next_cursor: str | None
+
+
+class SimilarIn(BaseModel):
+    pipeline_id: uuid.UUID
+    error_message: str = Field(min_length=1, max_length=20_000)
+    title: str | None = Field(default=None, max_length=300)
+    exclude_key: str | None = Field(default=None, max_length=40)
+
+
+class SimilarOut(BaseModel):
+    key: str
+    title: str
+    status: Status
+    severity: Severity
+    pipeline_name: str
+    failed_at: datetime
+    score: float
+    exact_match: bool
+    same_pipeline: bool
+    error_match_pct: int
+    reason: str
+    root_cause: str | None
+    resolution: str | None
+    fix_type: str | None
+    cause_category: str | None
