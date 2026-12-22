@@ -12,6 +12,7 @@ from app.core.logging import setup_logging
 from app.core.middleware import install_middleware
 from app.core.redis import redis_client
 from app.core.storage import get_storage
+from app.core.ws import router as ws_router
 from app.modules.attachments.router import router as attachments_router
 from app.modules.auth.router import router as auth_router
 from app.modules.incidents.router import router as incidents_router
@@ -50,6 +51,7 @@ api.include_router(tasks_router)
 
 
 app.include_router(api)
+app.include_router(ws_router)
 
 
 @app.get("/healthz")
