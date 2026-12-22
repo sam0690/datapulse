@@ -26,6 +26,7 @@ from app.modules.pipelines.schemas import (
     PipelinePage,
     PipelinePatch,
 )
+from app.modules.pipelines.stats import PipelineStats, pipeline_stats
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/pipelines", tags=["pipelines"])
@@ -88,6 +89,12 @@ async def get_pipeline(ref: str, s: Session, _: CurrentUser, response: Response)
     p = await service.get_by_ref(s, ref)
     response.headers["ETag"] = etag(p.version)
     return PipelineOut.model_validate(p)
+
+
+@router.get("/{ref}/stats", response_model=PipelineStats)
+async def get_stats(ref: str, s: Session, _: CurrentUser) -> PipelineStats:
+    p = await service.get_by_ref(s, ref)
+    return await pipeline_stats(s, p.id, p.health)
 
 
 @router.patch("/{ref}", response_model=PipelineOut)

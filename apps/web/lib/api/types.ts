@@ -17,3 +17,6 @@ export type Cause = components["schemas"]["CauseOut"];
 export type Attachment = components["schemas"]["AttachmentOut"];
 export type IncidentStatus = Incident["status"];
 export type Severity = Incident["severity"];
+
+export type SimilarIncident = components["schemas"]["SimilarOut"];
+export type PipelineStats = components["schemas"]["PipelineStats"];

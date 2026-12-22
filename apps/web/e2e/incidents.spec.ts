@@ -13,12 +13,20 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/incidents$/, COMPILE);
 }
 
-async function logIncident(page: Page, pipeline: string, error: string) {
+async function logIncident(page: Page, pipeline: string, error: string, opts: { linkAs?: string } = {}) {
   await page.goto("/incidents/new");
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Pipeline").selectOption({ label: `${pipeline} (P1)` });
   await page.getByLabel("Error message").fill(error);
   await page.getByLabel("Failed at").blur();
+  if (opts.linkAs) {
+    // The Similar incidents panel finds the earlier failure and flags the exact repeat.
+    const panel = page.getByRole("complementary", { name: "Similar incidents" });
+    await expect(panel.getByText(opts.linkAs, { exact: true })).toBeVisible();
+    await expect(panel.getByText("Exact match")).toBeVisible();
+    await panel.getByRole("button", { name: "Link as recurrence" }).click();
+    await expect(page.getByText(`linked as a recurrence of`)).toBeVisible();
+  }
   await page.getByRole("button", { name: "Log incident" }).click();
   await expect(page).toHaveURL(/\/incidents\/INC-\d+$/, COMPILE);
   return new URL(page.url()).pathname.split("/").pop()!;
@@ -58,10 +66,8 @@ test("log, investigate, resolve (INC-6 enforced), then a repeat reuses the fix",
   await expect(page.getByText(/moved it from Investigating to Resolved/)).toBeVisible();
 
   // 5. The same failure again: link as recurrence, the earlier fix shows up, reuse it.
-  const second = await logIncident(page, name, error);
+  const second = await logIncident(page, name, error.replace("20261220", "20261221").replace("42", "97"), { linkAs: first });
   await page.getByRole("tab", { name: "Linked" }).click();
-  await page.getByLabel(/Earlier incident key/).fill(first);
-  await page.getByRole("button", { name: "Link incident" }).click();
   await expect(page.getByText("2 incidents in this family")).toBeVisible();
   await page.getByRole("tab", { name: "Root cause and fix" }).click();
   await expect(page.getByText(`Seen before as ${first}`)).toBeVisible();

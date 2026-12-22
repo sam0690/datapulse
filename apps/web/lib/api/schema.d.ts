@@ -233,6 +233,23 @@ export interface paths {
         patch: operations["patch_pipeline_api_v1_pipelines__ref__patch"];
         trace?: never;
     };
+    "/api/v1/pipelines/{ref}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_v1_pipelines__ref__stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pipelines/{ref}/restore": {
         parameters: {
             query?: never;
@@ -279,6 +296,26 @@ export interface paths {
         put?: never;
         /** Create Incident */
         post: operations["create_incident_api_v1_incidents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incidents/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Similar Incidents
+         * @description Top 5 earlier incidents like this error, for the 'Similar incidents' panel.
+         */
+        post: operations["similar_incidents_api_v1_incidents_similar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -622,6 +659,15 @@ export interface components {
              */
             file: string;
         };
+        /** CauseCount */
+        CauseCount: {
+            /** Cause */
+            cause: string;
+            /** Incidents */
+            incidents: number;
+            /** Repeats */
+            repeats: number;
+        };
         /** CauseOut */
         CauseOut: {
             /** Id */
@@ -790,6 +836,10 @@ export interface components {
             tags?: string[];
             /** Assignee Id */
             assignee_id?: string | null;
+            /** Recurrence Of */
+            recurrence_of?: string | null;
+            /** Recurrence Score */
+            recurrence_score?: number | null;
         };
         /** IncidentListItem */
         IncidentListItem: {
@@ -1211,6 +1261,27 @@ export interface components {
             /** Tags */
             tags?: string[] | null;
         };
+        /** PipelineStats */
+        PipelineStats: {
+            /** Health */
+            health: string;
+            /** Incident Count */
+            incident_count: number;
+            /** Open Count */
+            open_count: number;
+            /** Last 30D Count */
+            last_30d_count: number;
+            /** Last Failed At */
+            last_failed_at: string | null;
+            /** Mttr Seconds */
+            mttr_seconds: number | null;
+            /** By Cause */
+            by_cause: components["schemas"]["CauseCount"][];
+            /** Recent */
+            recent: components["schemas"]["RecentIncident"][];
+            /** Open Tasks */
+            open_tasks: number | null;
+        };
         /** PresignIn */
         PresignIn: {
             /**
@@ -1252,6 +1323,24 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /** RecentIncident */
+        RecentIncident: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Severity */
+            severity: string;
+            /**
+             * Failed At
+             * Format: date-time
+             */
+            failed_at: string;
+            /** Cause Category */
+            cause_category: string | null;
+        };
         /** ReuseFixIn */
         ReuseFixIn: {
             /**
@@ -1264,6 +1353,62 @@ export interface components {
         RolesIn: {
             /** Roles */
             roles: ("viewer" | "monitor" | "engineer" | "lead" | "admin")[];
+        };
+        /** SimilarIn */
+        SimilarIn: {
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+            /** Error Message */
+            error_message: string;
+            /** Title */
+            title?: string | null;
+            /** Exclude Key */
+            exclude_key?: string | null;
+        };
+        /** SimilarOut */
+        SimilarOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "investigating" | "mitigated" | "resolved" | "closed" | "reopened";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "sev1" | "sev2" | "sev3" | "sev4";
+            /** Pipeline Name */
+            pipeline_name: string;
+            /**
+             * Failed At
+             * Format: date-time
+             */
+            failed_at: string;
+            /** Score */
+            score: number;
+            /** Exact Match */
+            exact_match: boolean;
+            /** Same Pipeline */
+            same_pipeline: boolean;
+            /** Error Match Pct */
+            error_match_pct: number;
+            /** Reason */
+            reason: string;
+            /** Root Cause */
+            root_cause: string | null;
+            /** Resolution */
+            resolution: string | null;
+            /** Fix Type */
+            fix_type: string | null;
+            /** Cause Category */
+            cause_category: string | null;
         };
         /** TeamIn */
         TeamIn: {
@@ -1999,6 +2144,39 @@ export interface operations {
             };
         };
     };
+    get_stats_api_v1_pipelines__ref__stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restore_pipeline_api_v1_pipelines__ref__restore_post: {
         parameters: {
             query?: never;
@@ -2132,6 +2310,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncidentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similar_incidents_api_v1_incidents_similar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarOut"][];
                 };
             };
             /** @description Validation Error */

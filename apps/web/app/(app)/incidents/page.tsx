@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
@@ -15,12 +16,13 @@ import { hasRole } from "@/lib/roles";
 
 const OPEN_STATES: IncidentStatus[] = ["open", "investigating", "mitigated", "reopened"];
 
-export default function IncidentsPage() {
+function IncidentsInner() {
   const me = useMe();
+  const initialPipeline = useSearchParams().get("pipeline") ?? "";
   const [q, setQ] = React.useState("");
-  const [status, setStatus] = React.useState<"" | "active" | IncidentStatus>("active");
+  const [status, setStatus] = React.useState<"" | "active" | IncidentStatus>(initialPipeline ? "" : "active");
   const [severity, setSeverity] = React.useState<"" | Severity>("");
-  const [pipelineId, setPipelineId] = React.useState("");
+  const [pipelineId, setPipelineId] = React.useState(initialPipeline);
   const [mine, setMine] = React.useState(false);
   const [sort, setSort] = React.useState<"newest" | "oldest" | "severity" | "relevance">("newest");
   const dq = useDebounced(q, 250);
@@ -160,5 +162,13 @@ export default function IncidentsPage() {
         </Button>
       )}
     </>
+  );
+}
+
+export default function IncidentsPage() {
+  return (
+    <React.Suspense>
+      <IncidentsInner />
+    </React.Suspense>
   );
 }

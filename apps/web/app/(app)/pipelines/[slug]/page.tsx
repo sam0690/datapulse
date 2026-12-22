@@ -8,6 +8,8 @@ import { useMe } from "@/components/shell/user-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
+import { SeverityBadge, StatusPill } from "@/components/ui/pills";
+import { formatDuration, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
 
 export default function PipelineDetail() {
@@ -22,6 +24,10 @@ export default function PipelineDetail() {
   const users = useQuery({
     queryKey: ["users"],
     queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [],
+  });
+  const stats = useQuery({
+    queryKey: ["pipeline-stats", slug],
+    queryFn: async () => (await api.GET("/api/v1/pipelines/{ref}/stats", { params: { path: { ref: slug } } })).data,
   });
   const toggle = useMutation({
     mutationFn: async (archive: boolean) =>
@@ -95,6 +101,72 @@ export default function PipelineDetail() {
           </div>
         ))}
       </dl>
+
+      {stats.data && (
+        <section className="mt-16" aria-labelledby="inc-h">
+          <h2 id="inc-h" className="mb-6 text-2xl">Incidents</h2>
+          <dl className="mb-10 grid max-w-3xl grid-cols-2 gap-6 md:grid-cols-4">
+            {(
+              [
+                ["Total", stats.data.incident_count],
+                ["Open now", stats.data.open_count],
+                ["Last 30 days", stats.data.last_30d_count],
+                ["Mean time to resolve", stats.data.mttr_seconds != null ? formatDuration(stats.data.mttr_seconds) : "No data"],
+              ] as [string, React.ReactNode][]
+            ).map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-sm text-muted">{k}</dt>
+                <dd className="text-3xl font-medium tracking-tight">{v}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {stats.data.incident_count === 0 ? (
+            <p className="text-muted">No incidents logged for this pipeline.</p>
+          ) : (
+            <div className="grid gap-12 lg:grid-cols-2">
+              <div>
+                <h3 className="mb-3 text-lg">Causes and repeats</h3>
+                <table className="w-full text-sm">
+                  <thead className="text-left text-muted">
+                    <tr className="border-b border-line">
+                      <th scope="col" className="h-10 font-medium">Cause</th>
+                      <th scope="col" className="font-medium">Incidents</th>
+                      <th scope="col" className="font-medium">Repeats</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stats.data.by_cause.map((c) => (
+                      <tr key={c.cause} className="h-11 border-b border-line last:border-0">
+                        <td>{c.cause.replaceAll("_", " ")}</td>
+                        <td className="font-mono">{c.incidents}</td>
+                        <td className="font-mono">{c.repeats}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <h3 className="mb-3 text-lg">Recent incidents</h3>
+                <ul className="divide-y divide-line border-y border-line">
+                  {stats.data.recent.map((i) => (
+                    <li key={i.key} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+                      <Link href={`/incidents/${i.key}`} className="link font-mono">{i.key}</Link>
+                      <span className="min-w-0 flex-1 truncate">{i.title}</span>
+                      <SeverityBadge severity={i.severity as "sev1"} />
+                      <StatusPill status={i.status as "open"} />
+                      <span className="text-muted">{formatTime(i.failed_at, me.timezone)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 text-sm">
+                  <Link className="link" href={`/incidents?pipeline=${p.id}`}>See all incidents for this pipeline</Link>
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

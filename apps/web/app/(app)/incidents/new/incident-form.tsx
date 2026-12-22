@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
 import { SEVERITIES, SEVERITY_LABEL, localInputValue } from "@/lib/incidents";
 
+import { SimilarPanel, type Picked } from "./similar-panel";
+
 const schema = z.object({
   pipeline_id: z.string().min(1, "Pick the pipeline that failed"),
   title: z.string().max(300),
@@ -39,6 +41,7 @@ export function IncidentForm() {
   const params = useSearchParams(); // "Log again" prefill from an earlier incident
   const [status, setStatus] = React.useState("");
   const idem = React.useRef(crypto.randomUUID()); // a double click must not log twice
+  const [picked, setPicked] = React.useState<Picked>(null);
 
   const pipelines = useQuery({
     queryKey: ["pipelines", "picker"],
@@ -83,6 +86,9 @@ export function IncidentForm() {
     setValue("title", name ? `${name}: ${first}` : first);
   };
   const sev = watch("severity");
+  const pipelineId = watch("pipeline_id");
+  const errorText = watch("error_message");
+  const titleText = watch("title");
 
   async function onSubmit(v: Values) {
     setStatus("");
@@ -103,6 +109,8 @@ export function IncidentForm() {
         impact: blank(v.impact),
         assignee_id: blank(v.assignee_id),
         tags: list(v.tags),
+        recurrence_of: picked?.key ?? null,
+        recurrence_score: picked?.score ?? null,
       },
     });
     if (res.data) {
@@ -122,6 +130,7 @@ export function IncidentForm() {
   }
 
   return (
+    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_420px]">
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid max-w-3xl gap-6 md:grid-cols-2">
       <div className="md:col-span-2">
         <Select label="Pipeline" error={errors.pipeline_id?.message} {...register("pipeline_id")}>
@@ -201,6 +210,13 @@ export function IncidentForm() {
           {isSubmitting ? "Logging…" : status}
         </p>
       </div>
+      {picked && (
+        <p className="text-sm md:col-span-2">
+          This incident will be linked as a recurrence of <b className="font-mono">{picked.key}</b>.
+        </p>
+      )}
     </form>
+    <SimilarPanel pipelineId={pipelineId} error={errorText} title={titleText} picked={picked} onPick={setPicked} />
+    </div>
   );
 }
