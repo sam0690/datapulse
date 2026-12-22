@@ -9,8 +9,10 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.logging import setup_logging
+from app.modules.docs import reviews as doc_reviews
 from app.modules.handovers import scheduler as handover_scheduler
 from app.workers import attachments as _attachments  # noqa: F401  (registers outbox handler)
+from app.workers import docs as _docs  # noqa: F401  (registers the PDF handler)
 from app.workers.outbox_relay import relay_batch
 
 log = structlog.get_logger()
@@ -30,6 +32,13 @@ async def shift_reminders(ctx: dict[str, Any]) -> None:
         done = await handover_scheduler.run(s, datetime.now(UTC))
     if any(done.values()):
         log.info("handover_reminders", **done)
+
+
+async def doc_review_check(ctx: dict[str, Any]) -> None:
+    async with SessionLocal() as s, s.begin():
+        n = await doc_reviews.notify_overdue(s, datetime.now(UTC))
+    if n:
+        log.info("doc_reviews_due", count=n)
 
 
 def _add_months(d: date, n: int) -> date:
@@ -61,5 +70,6 @@ class WorkerSettings:
     cron_jobs = [
         cron(relay_outbox, second=set(range(0, 60, 5)), run_at_startup=True),
         cron(shift_reminders, second=0, run_at_startup=True),
+        cron(doc_review_check, hour=6, minute=0),
         cron(ensure_audit_partitions, hour=0, minute=5, run_at_startup=True),
     ]

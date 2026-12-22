@@ -1,13 +1,17 @@
+import asyncio
 import difflib
 import html
+import re
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from markdown_it import MarkdownIt
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ProblemError
+from app.core.storage import get_storage
 from app.modules.docs import flow, render
 from app.modules.docs.models import DocVersion, PipelineDoc
 from app.modules.docs.schemas import DiffOut, DocOut, ExtraSection, VersionBrief, VersionOut
@@ -146,6 +150,40 @@ h1,h2,h3{{line-height:1.2}}blockquote{{border-left:3px solid #c2570c;margin:0;pa
 </head><body>{body}</body></html>"""
 
 
-def to_html(md: str, title: str) -> str:
-    """Self-contained HTML export. Mermaid stays as its source in a code block: no scripts, no network."""
+_MERMAID = re.compile(r"```mermaid\n.*?```", re.S)
+
+
+def flow_list(snapshot: dict[str, Any]) -> str:
+    """The diagram as plain text, for exports that cannot run Mermaid (HTML, PDF)."""
+    edges = snapshot.get("edges", [])
+    linked = {n for e in edges for n in e}
+    lines = [f"- {a} → {b}" for a, b in edges]
+    lines += [f"- {st['name']}" for st in snapshot.get("stages", []) if st["name"] not in linked]
+    return "\n".join(lines) or "_No stages._"
+
+
+def to_html(md: str, title: str, snapshot: dict[str, Any] | None = None) -> str:
+    """Self-contained HTML export: no scripts, no network. The Mermaid block becomes a stage list."""
+    if snapshot is not None:
+        md = _MERMAID.sub(lambda _: flow_list(snapshot), md)
     return PAGE.format(title=html.escape(title), body=_md.render(md))
+
+
+def pdf_key(doc_id: uuid.UUID, n: int) -> str:
+    return f"pipeline-docs/{doc_id}/v{n}.pdf"
+
+
+async def render_pdf(s: AsyncSession, version_id: uuid.UUID) -> None:
+    """Worker side of DOC-8. Idempotent: a version's PDF is rendered once and kept."""
+    from weasyprint import HTML  # heavy import, only the worker needs it
+
+    v = await s.get(DocVersion, version_id)
+    if v is None or v.pdf_key:
+        return
+    title = str(v.snapshot.get("pipeline", {}).get("name", "Pipeline doc"))
+    page = to_html(v.rendered_md, f"{title} v{v.version_no}", v.snapshot)
+    data = await asyncio.to_thread(lambda: HTML(string=page).write_pdf())
+    key = pdf_key(v.doc_id, v.version_no)
+    storage = get_storage()
+    await storage.put_bytes(storage.exports_bucket, key, data, "application/pdf")
+    v.pdf_key = key

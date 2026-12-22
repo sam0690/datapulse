@@ -1,13 +1,17 @@
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.responses import JSONResponse
 
 from app.core.audit import audit
 from app.core.concurrency import check_if_match, etag
+from app.core.errors import ProblemError
+from app.core.outbox import emit
 from app.core.rbac import require_role
+from app.core.storage import get_storage
 from app.modules.auth.deps import CurrentUser, Session
-from app.modules.docs import flow, service
+from app.modules.docs import flow, render, service
 from app.modules.docs.models import PipelineDoc
 from app.modules.docs.schemas import (
     AssetIn,
@@ -144,28 +148,54 @@ async def diff(ref: str, a: int, b: int, s: Session, _: CurrentUser) -> DiffOut:
     return await service.diff(s, doc, a, b)
 
 
-@router.get("/pipelines/{ref}/doc/export")
+@router.get(
+    "/pipelines/{ref}/doc/export",
+    responses={202: {"description": "PDF is being rendered; ask again in a few seconds"}},
+)
 async def export(
     ref: str, s: Session, _: CurrentUser,
-    format: Literal["md", "html"] = "md",
+    format: Literal["md", "html", "pdf"] = "md",
     version: Annotated[int | None, Query(ge=1)] = None,
 ) -> Response:  # fmt: skip
-    """Markdown or HTML of a published version, or of the live draft when no version is given."""
+    """Markdown, HTML or PDF of a published version; md and html also export the live draft.
+    PDF is rendered by the worker and cached per version (DOC-8): 202 until ready, then a signed URL."""
     p, doc = await _live(s, ref)
+    if format == "pdf":
+        if version is None:
+            raise ProblemError(422, "PDF export needs a published version")
+        v = await service.get_version(s, doc, version)
+        storage = get_storage()
+        if v.pdf_key and await storage.head(storage.exports_bucket, v.pdf_key):
+            url = storage.presign_get(storage.exports_bucket, v.pdf_key, f"{p.slug}-v{version}.pdf")
+            return JSONResponse({"status": "ready", "url": url})
+        v.pdf_key = None
+        await emit(
+            s, "pipeline_doc", doc.id, "pipeline_doc.pdf_requested", {"version_id": str(v.id)}
+        )
+        await s.commit()
+        return JSONResponse({"status": "pending"}, status_code=202)
+    snapshot = None
     if version is not None:
-        md = (await service.get_version(s, doc, version)).rendered_md
-        stem = f"{p.slug}-v{version}"
+        v = await service.get_version(s, doc, version)
+        md, snapshot, stem = v.rendered_md, v.snapshot, f"{p.slug}-v{version}"
     else:
-        md = (await service.doc_out(s, p, doc)).rendered_md
-        stem = f"{p.slug}-draft"
+        md, stem = (await service.doc_out(s, p, doc)).rendered_md, f"{p.slug}-draft"
     await s.commit()
-    body, mime = (
-        (md, "text/markdown") if format == "md" else (service.to_html(md, p.name), "text/html")
-    )
+    if format == "md":
+        body, mime = md, "text/markdown"
+    else:
+        body, mime = (
+            service.to_html(md, p.name, snapshot or await _draft_snapshot(s, p, doc)),
+            "text/html",
+        )
     return Response(
         body, media_type=f"{mime}; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{stem}.{format}"'},
     )  # fmt: skip
+
+
+async def _draft_snapshot(s: Session, p: Pipeline, doc: PipelineDoc) -> dict[str, Any]:
+    return await render.build_model(s, p, doc)
 
 
 # ---- assets (DOC-3) ----------------------------------------------------------------------------

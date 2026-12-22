@@ -363,3 +363,135 @@ async def test_failed_stage_colours_the_diagram(
     assert "style s1 fill:#f8c9a0" in d["rendered_md"]  # 3 failures: second heat band
     assert "style s0" not in d["rendered_md"]
     assert "Load (3)" in d["rendered_md"]  # failure history by stage
+
+
+async def test_html_export_shows_the_flow_as_a_list_and_pdf_is_rendered_by_the_worker(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    from app.core.storage import get_storage
+    from app.modules.docs.service import render_pdf
+
+    await login_as(client, make_user, "engineer")
+    p = await pipeline(client)
+    url = f"{API}/pipelines/{p['slug']}/doc"
+    await put_flow(client, p, flow("Extract", "Load"))
+    await client.post(f"{url}/publish", json={"change_summary": "Initial"})
+
+    page = (await client.get(f"{url}/export", params={"format": "html", "version": 1})).text
+    assert "Extract → Load" in page and "flowchart" not in page
+    assert (
+        "Extract → Load" in (await client.get(f"{url}/export", params={"format": "html"})).text
+    )  # live draft too
+
+    assert (
+        await client.get(f"{url}/export", params={"format": "pdf"})
+    ).status_code == 422  # needs a version
+    assert (
+        await client.get(f"{url}/export", params={"format": "pdf", "version": 5})
+    ).status_code == 404
+    pending = await client.get(f"{url}/export", params={"format": "pdf", "version": 1})
+    assert pending.status_code == 202 and pending.json() == {"status": "pending"}
+
+    async with SessionLocal() as s:  # what the outbox relay does when it picks the event up
+        ev = (
+            await s.execute(
+                text(
+                    "SELECT payload FROM outbox_events WHERE event_type='pipeline_doc.pdf_requested' ORDER BY id DESC LIMIT 1"
+                )
+            )
+        ).scalar_one()
+        await render_pdf(s, uuid.UUID(ev["version_id"]))
+        await s.commit()
+    ready = await client.get(f"{url}/export", params={"format": "pdf", "version": 1})
+    assert ready.status_code == 200 and ready.json()["status"] == "ready"
+    storage = get_storage()
+    key = f"pipeline-docs/{(await client.get(url)).json()['id']}/v1.pdf"
+    assert (await storage.get_bytes(storage.exports_bucket, key, first=0, last=4)).startswith(
+        b"%PDF"
+    )
+
+
+async def test_incident_records_the_failed_stage_and_doc_search_finds_the_doc(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    await login_as(client, make_user, "lead")
+    p, other = await pipeline(client), await pipeline(client)
+    word = f"quokka{uuid.uuid4().hex[:6]}"
+    out = await put_flow(
+        client, p, flow("Extract", "Load", Load={"description": f"Loads via {word} adapter"})
+    )
+    stage = next(s for s in out.json()["stages"] if s["name"] == "Load")
+    foreign = (await put_flow(client, other, flow("Elsewhere"))).json()["stages"][0]["id"]
+
+    body = {
+        "pipeline_id": p["id"], "title": "Load died", "severity": "sev3", "error_message": "boom",
+        "failed_at": (datetime.now(UTC) - timedelta(hours=1)).isoformat(),
+    }  # fmt: skip
+    assert (
+        await client.post(f"{API}/incidents", json={**body, "stage_id": foreign})
+    ).status_code == 422
+    r = await client.post(f"{API}/incidents", json={**body, "stage_id": stage["id"]})
+    assert r.status_code == 201 and r.json()["stage"] == {"id": stage["id"], "name": "Load"}
+    inc = r.json()
+    patched = await client.patch(
+        f"{API}/incidents/{inc['key']}",
+        json={"stage_id": None},
+        headers={"If-Match": f'"{inc["version"]}"'},
+    )
+    assert patched.status_code == 200 and patched.json()["stage"] is None
+    assert (
+        await client.patch(
+            f"{API}/incidents/{inc['key']}",
+            json={"stage_id": foreign},
+            headers={"If-Match": f'"{patched.json()["version"]}"'},
+        )
+    ).status_code == 422
+
+    await client.put(
+        f"{API}/pipelines/{p['slug']}/doc",
+        json={"purpose": "Keeps the quarterly ledger"},
+        headers={
+            "If-Match": f'"{(await client.get(f"{API}/pipelines/{p['slug']}/doc")).json()["version"]}"'
+        },
+    )
+    hits = (await client.get(f"{API}/search", params={"q": word})).json()["docs"]
+    assert [h["ref"] for h in hits] == [p["slug"]]  # found through a stage description
+    assert [
+        h["ref"]
+        for h in (await client.get(f"{API}/search", params={"q": "quarterly ledger"})).json()[
+            "docs"
+        ]
+    ][:1] == [p["slug"]]
+    assert (await client.get(f"{API}/search", params={"q": f"{word}zzz"})).json()["docs"] == []
+
+
+async def test_overdue_review_notifies_the_owner_once(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    from app.modules.docs.reviews import notify_overdue
+
+    await login_as(client, make_user, "engineer")
+    p = await pipeline(client)
+    url = f"{API}/pipelines/{p['slug']}/doc"
+    await client.post(f"{url}/publish", json={"change_summary": "Initial"})
+    async with SessionLocal() as s, s.begin():
+        await s.execute(
+            text("UPDATE pipeline_docs SET last_reviewed_at = :t WHERE pipeline_id = :p"),
+            {"t": datetime.now(UTC) - timedelta(days=100), "p": uuid.UUID(p["id"])},
+        )
+
+    async def due() -> int:
+        async with SessionLocal() as s, s.begin():
+            await notify_overdue(s, datetime.now(UTC))
+            return int(
+                await s.scalar(
+                    text(
+                        "SELECT count(*) FROM outbox_events WHERE event_type='pipeline_doc.review_due' AND payload->>'pipeline' = :slug"
+                    ),
+                    {"slug": p["slug"]},
+                )
+                or 0
+            )
+
+    assert await due() == 1
+    assert await due() == 1  # same cycle: no second notice

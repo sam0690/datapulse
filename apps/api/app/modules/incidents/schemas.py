@@ -37,6 +37,7 @@ class IncidentCreate(BaseModel):
     impact: str | None = Field(default=None, max_length=10_000)
     tags: list[str] = Tags
     assignee_id: uuid.UUID | None = None
+    stage_id: uuid.UUID | None = None  # failed stage of the pipeline's flow (DOC-10)
     # Link as a recurrence in the same transaction (PRD §7.4): the earlier incident's key.
     recurrence_of: str | None = Field(default=None, max_length=40)
     recurrence_score: float | None = Field(default=None, ge=0, le=1)
@@ -64,6 +65,7 @@ class IncidentPatch(BaseModel):
     impact: str | None = Field(default=None, max_length=10_000)
     tags: list[str] | None = Field(default=None, max_length=20)
     assignee_id: uuid.UUID | None = None
+    stage_id: uuid.UUID | None = None
     cause_category_id: int | None = None
     root_cause: str | None = Field(default=None, max_length=50_000)
     failure_reason: str | None = Field(default=None, max_length=1000)
@@ -100,6 +102,11 @@ class PipelineBrief(BaseModel):
     criticality: str
 
 
+class StageBrief(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
 class IncidentOut(BaseModel):
     id: uuid.UUID
     key: str
@@ -109,6 +116,7 @@ class IncidentOut(BaseModel):
     environment: Env
     source: str
     pipeline: PipelineBrief
+    stage: StageBrief | None = None
     failed_at: datetime
     detected_at: datetime
     acknowledged_at: datetime | None

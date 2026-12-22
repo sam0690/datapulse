@@ -20,6 +20,7 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
     "uvicorn[standard]>=0.58.0",
+    "weasyprint>=70.0",
 ]
 
 [dependency-groups]
@@ -51,5 +52,5 @@ plugins = ["pydantic.mypy"]
 files = ["app", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["boto3", "botocore.*", "asyncpg"]
+module = ["boto3", "botocore.*", "asyncpg", "weasyprint"]
 ignore_missing_imports = true

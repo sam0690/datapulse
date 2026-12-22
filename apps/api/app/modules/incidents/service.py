@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import ProblemError
 from app.core.keys import next_key
 from app.core.outbox import emit
+from app.modules.docs.models import Stage
 from app.modules.incidents import workflow
 from app.modules.incidents.models import (
     CauseCategory,
@@ -23,6 +24,7 @@ from app.modules.incidents.schemas import (
     IncidentOut,
     IncidentPatch,
     PipelineBrief,
+    StageBrief,
     TransitionIn,
     UserBrief,
 )
@@ -101,6 +103,15 @@ async def _check_cause(s: AsyncSession, cause_id: int) -> None:
         )
 
 
+async def _check_stage(s: AsyncSession, stage_id: uuid.UUID | None, pipeline_id: uuid.UUID) -> None:
+    if stage_id is None:
+        return
+    st = await s.get(Stage, stage_id)
+    if st is None or st.pipeline_id != pipeline_id:
+        raise ProblemError(422, "Stage is not part of this pipeline's flow",
+                           errors=[_err("stage_id", "Pick a stage of this pipeline")])  # fmt: skip
+
+
 async def create(s: AsyncSession, data: IncidentCreate, actor: User) -> Incident:
     pipeline = await s.get(Pipeline, data.pipeline_id)
     if pipeline is None or pipeline.archived_at is not None:
@@ -111,6 +122,7 @@ async def create(s: AsyncSession, data: IncidentCreate, actor: User) -> Incident
         )
     if data.assignee_id:
         await _active_user(s, data.assignee_id, "assignee_id")
+    await _check_stage(s, data.stage_id, data.pipeline_id)
 
     new_id = uuid.uuid4()
     key = await next_key(s, "INC")
@@ -155,6 +167,7 @@ async def update(
         await _active_user(s, changes["resolved_by_id"], "resolved_by_id")
     if changes.get("cause_category_id") is not None:
         await _check_cause(s, changes["cause_category_id"])
+    await _check_stage(s, changes.get("stage_id"), inc.pipeline_id)
 
     failed = changes.get("failed_at", inc.failed_at)
     detected = changes.get("detected_at", inc.detected_at)
@@ -266,6 +279,7 @@ async def to_out(s: AsyncSession, inc: Incident) -> IncidentOut:
     assert pipeline is not None
     users = await users_by_id(s, {inc.reporter_id, inc.assignee_id, inc.resolved_by_id})
     cause = await s.get(CauseCategory, inc.cause_category_id) if inc.cause_category_id else None
+    stage = await s.get(Stage, inc.stage_id) if inc.stage_id else None
     watchers = (
         await s.scalars(
             select(IncidentWatcher.user_id).where(IncidentWatcher.incident_id == inc.id)
@@ -280,6 +294,7 @@ async def to_out(s: AsyncSession, inc: Incident) -> IncidentOut:
         id=inc.id, key=inc.key, title=inc.title, status=inc.status, severity=inc.severity,
         environment=inc.environment, source=inc.source,
         pipeline=PipelineBrief(id=pipeline.id, name=pipeline.name, slug=pipeline.slug, criticality=pipeline.criticality),
+        stage=StageBrief(id=stage.id, name=stage.name) if stage else None,
         failed_at=inc.failed_at, detected_at=inc.detected_at, acknowledged_at=inc.acknowledged_at,
         mitigated_at=inc.mitigated_at, resolved_at=inc.resolved_at, closed_at=inc.closed_at,
         time_to_detect_s=(inc.detected_at - inc.failed_at).total_seconds(),

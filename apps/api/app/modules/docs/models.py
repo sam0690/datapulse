@@ -119,6 +119,7 @@ class PipelineDoc(Base):
     extra_sections: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
     review_interval_days: Mapped[int] = mapped_column(Integer, server_default="90")
     last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     current_version: Mapped[int] = mapped_column(Integer, server_default="0")
     version: Mapped[int] = mapped_column(Integer, server_default="1")
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
