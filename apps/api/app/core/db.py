@@ -5,7 +5,13 @@ from sqlalchemy.orm import DeclarativeBase
 
 from app.core.config import get_settings
 
-engine = create_async_engine(get_settings().database_url, pool_pre_ping=True)
+engine = create_async_engine(
+    get_settings().database_url,
+    pool_pre_ping=True,
+    pool_size=10,
+    max_overflow=10,
+    pool_timeout=10,  # under overload, fail a request in 10 s instead of hanging it for 30
+)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 

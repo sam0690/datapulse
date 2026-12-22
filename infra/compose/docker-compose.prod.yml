@@ -68,6 +68,8 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Size to the VM: shared_buffers about 25% of RAM, effective_cache_size about 60%. These suit a 4 GB host.
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "work_mem=32MB", "-c", "effective_cache_size=2500MB", "-c", "random_page_cost=1.1"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}

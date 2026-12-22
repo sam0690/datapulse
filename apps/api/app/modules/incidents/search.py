@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
 
-from sqlalchemy import ColumnElement, and_, case, exists, func, literal_column, or_, select
+from sqlalchemy import ColumnElement, and_, case, exists, func, literal_column, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ProblemError
@@ -91,44 +91,24 @@ async def search(s: AsyncSession, p: Params) -> IncidentPage:
             + case((in_comments, 0.05), else_=0.0)
         )
 
-    stmt = (
-        select(Incident, Pipeline, User, CauseCategory, rank.label("rank"))
-        .join(Pipeline, Pipeline.id == Incident.pipeline_id)
-        .outerjoin(User, User.id == Incident.assignee_id)
-        .outerjoin(CauseCategory, CauseCategory.id == Incident.cause_category_id)
-        .where(Incident.deleted_at.is_(None))
-    )
-    if q and tsq is not None:
-        like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        stmt = stmt.where(
-            or_(
-                VECTOR.op("@@")(tsq),
-                Incident.key == q.upper(),
-                Incident.title.ilike(like),
-                exists().where(
-                    IncidentComment.incident_id == Incident.id,
-                    IncidentComment.deleted_at.is_(None),
-                    COMMENT_VECTOR.op("@@")(tsq),
-                ),
-            )
-        )
+    conds: list[ColumnElement[bool]] = [Incident.deleted_at.is_(None)]
     if p.status:
-        stmt = stmt.where(Incident.status.in_(p.status))
+        conds.append(Incident.status.in_(p.status))
     if p.severity:
-        stmt = stmt.where(Incident.severity.in_(p.severity))
+        conds.append(Incident.severity.in_(p.severity))
     for col, val in (
         (Incident.pipeline_id, p.pipeline_id), (Incident.cause_category_id, p.cause_category_id),
         (Incident.assignee_id, p.assignee_id), (Incident.resolved_by_id, p.resolved_by_id),
         (Incident.reporter_id, p.reporter_id), (Incident.environment, p.environment),
     ):  # fmt: skip
         if val is not None:
-            stmt = stmt.where(col == val)
+            conds.append(col == val)
     if p.tag:
-        stmt = stmt.where(Incident.tags.contains([p.tag]))
+        conds.append(Incident.tags.contains([p.tag]))
     if p.failed_from:
-        stmt = stmt.where(Incident.failed_at >= p.failed_from)
+        conds.append(Incident.failed_at >= p.failed_from)
     if p.failed_to:
-        stmt = stmt.where(Incident.failed_at <= p.failed_to)
+        conds.append(Incident.failed_at <= p.failed_to)
 
     # (name, expression, descending); names type the cursor values
     Order = tuple[str, ColumnElement[Any], bool]
@@ -142,6 +122,8 @@ async def search(s: AsyncSession, p: Params) -> IncidentPage:
         "relevance": [("rank", rank, True), ("failed_at", col_failed, True), ("id", col_id, True)],
     }  # fmt: skip
     orders = spec[sort]
+    order_by = [c.desc() if d else c.asc() for _, c, d in orders]
+    cursor_cond: ColumnElement[bool] | None = None
     if p.cursor:
         raw = _dec(p.cursor, sort)
         if len(raw) != len(orders):
@@ -150,8 +132,83 @@ async def search(s: AsyncSession, p: Params) -> IncidentPage:
             typed = [_load(name, v) for (name, _, _), v in zip(orders, raw, strict=True)]
         except (ValueError, TypeError):
             raise ProblemError(422, "Bad cursor") from None
-        stmt = stmt.where(_keyset([(c, d) for _, c, d in orders], typed))
-    stmt = stmt.order_by(*[c.desc() if d else c.asc() for _, c, d in orders]).limit(p.limit + 1)
+        cursor_cond = _keyset([(c, d) for _, c, d in orders], typed)
+
+    if q and tsq is not None:
+        like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        # Each way to match gets its own indexed query, already ordered and cut to what the page can use, and the
+        # page is built from their union. One OR over all of them made the planner scan every row when little
+        # matched, and a bitmap of every row when a lot did: seconds either way on 1M incidents (load test).
+        # newest / oldest / severity: the first `limit + 1` of each branch contain the answer, so it is exact.
+        # relevance: ranks the 1000 most recent matches per branch (a rank over every match costs seconds).
+        if sort == "relevance":
+            branch_order, cap, branch_conds = [col_failed.desc(), col_id.desc()], 1000, conds
+        else:
+            branch_order, cap = order_by, p.limit + 1
+            branch_conds = [*conds, cursor_cond] if cursor_cond is not None else conds
+
+        # The planner guesses how many rows a word matches. When it guesses "plenty" for a word that matches nothing
+        # it walks the whole newest-first index (3 s). So count up to 2001 matches first (a bitmap, ~50 ms): few
+        # matches -> hide the ordering from the planner so it uses the text index and sorts; many -> let it walk.
+        few = (
+            await s.scalar(
+                select(func.count()).select_from(
+                    select(Incident.id).where(VECTOR.op("@@")(tsq)).limit(2001).subquery()
+                )
+            )
+            or 0
+        ) <= 2000
+        keys = (
+            [(col_failed, True), (col_id, True)]
+            if sort == "relevance"
+            else [(c, d) for _, c, d in orders]
+        )
+        hidden = (
+            [func.coalesce(c, c).desc() if d else func.coalesce(c, c).asc() for c, d in keys]
+            if few
+            else branch_order
+        )
+
+        def ids_where(cond: ColumnElement[bool], order: Any = None) -> Any:
+            return (
+                select(Incident.id)
+                .where(*branch_conds, cond)
+                .order_by(*(order or branch_order))
+                .limit(cap)
+                .subquery()
+                .select()
+            )
+
+        comment_branch = (
+            select(Incident.id)
+            .join(IncidentComment, IncidentComment.incident_id == Incident.id)
+            .where(
+                *branch_conds, IncidentComment.deleted_at.is_(None), COMMENT_VECTOR.op("@@")(tsq)
+            )
+            .order_by(*branch_order)
+            .limit(cap)
+            .subquery()
+            .select()
+        )
+        matches = union(
+            ids_where(VECTOR.op("@@")(tsq), hidden),
+            ids_where(Incident.key == q.upper()),
+            ids_where(Incident.title.ilike(like)),
+            comment_branch,
+        )
+        conds.append(Incident.id.in_(matches))
+    if cursor_cond is not None:
+        conds.append(cursor_cond)
+
+    stmt = (
+        select(Incident, Pipeline, User, CauseCategory, rank.label("rank"))
+        .join(Pipeline, Pipeline.id == Incident.pipeline_id)
+        .outerjoin(User, User.id == Incident.assignee_id)
+        .outerjoin(CauseCategory, CauseCategory.id == Incident.cause_category_id)
+        .where(*conds)
+        .order_by(*order_by)
+        .limit(p.limit + 1)
+    )
 
     rows = (await s.execute(stmt)).all()
     more = len(rows) > p.limit

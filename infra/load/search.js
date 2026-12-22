@@ -5,6 +5,7 @@ import http from "k6/http";
 import { check, sleep } from "k6";
 
 const BASE = __ENV.BASE || "http://localhost:8400";
+const VUS = Number(__ENV.VUS || 200); // PRD target is 200; on a laptop start lower to see latency without queueing
 const WORDS = ["timeout", "schema", "heap", "deadlock", "permission", "duplicate", "kafka", "snowflake", "dbt", "heartbeat", "relation", "sensor"];
 const ERRORS = [
   'relation "stg.orders_20261220" does not exist',
@@ -19,8 +20,8 @@ export const options = {
     users: {
       executor: "ramping-vus",
       stages: [
-        { duration: "30s", target: 200 },
-        { duration: "2m", target: 200 },
+        { duration: "30s", target: VUS },
+        { duration: "2m", target: VUS },
         { duration: "10s", target: 0 },
       ],
     },
