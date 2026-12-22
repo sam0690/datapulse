@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import structlog
 from fastapi import APIRouter, FastAPI, Response
 from sqlalchemy import text
 
@@ -8,7 +9,9 @@ from app.core.config import get_settings
 from app.core.db import engine
 from app.core.errors import install_error_handlers
 from app.core.logging import setup_logging
+from app.core.middleware import install_middleware
 from app.core.redis import redis_client
+from app.core.storage import get_storage
 from app.modules.auth.router import router as auth_router
 from app.modules.users.router import router as users_router
 
@@ -16,6 +19,10 @@ from app.modules.users.router import router as users_router
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     setup_logging(get_settings().log_level)
+    try:  # dev convenience; prod buckets are provisioned by hand (§13.9)
+        await get_storage().ensure_buckets()
+    except Exception as e:  # noqa: BLE001
+        structlog.get_logger().warning("storage_unavailable", error=str(e))
     yield
     await engine.dispose()
     await redis_client.aclose()
@@ -23,6 +30,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="DataPulse API", version="0.1.0", lifespan=lifespan)
 install_error_handlers(app)
+install_middleware(app)
 
 api = APIRouter(prefix="/api/v1")
 

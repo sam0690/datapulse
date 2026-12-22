@@ -1,0 +1,55 @@
+from datetime import UTC, date, datetime
+from typing import Any
+
+import structlog
+from arq import cron
+from arq.connections import RedisSettings
+from sqlalchemy import text
+
+from app.core.config import get_settings
+from app.core.db import SessionLocal
+from app.core.logging import setup_logging
+from app.workers.outbox_relay import relay_batch
+
+log = structlog.get_logger()
+
+
+async def startup(ctx: dict[str, Any]) -> None:
+    setup_logging(get_settings().log_level)
+
+
+async def relay_outbox(ctx: dict[str, Any]) -> int:
+    async with SessionLocal() as s:
+        return await relay_batch(s)
+
+
+def _add_months(d: date, n: int) -> date:
+    y, m = divmod(d.year * 12 + d.month - 1 + n, 12)
+    return date(y, m + 1, 1)
+
+
+async def ensure_audit_partitions(ctx: dict[str, Any]) -> None:
+    """Create monthly audit_log partitions for this and the next two months."""
+    first = datetime.now(UTC).date().replace(day=1)
+    for k in range(3):
+        lo, hi = _add_months(first, k), _add_months(first, k + 1)
+        try:
+            async with SessionLocal() as s, s.begin():
+                await s.execute(
+                    text(
+                        f"CREATE TABLE IF NOT EXISTS audit_log_{lo:%Y_%m} PARTITION OF audit_log "
+                        f"FOR VALUES FROM ('{lo}') TO ('{hi}')"
+                    )
+                )
+        except Exception as e:  # noqa: BLE001  e.g. default partition already holds rows for that month
+            log.warning("audit_partition_failed", month=str(lo), error=str(e))
+
+
+class WorkerSettings:
+    redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
+    on_startup = startup
+    functions: list[Any] = []
+    cron_jobs = [
+        cron(relay_outbox, second=set(range(0, 60, 5)), run_at_startup=True),
+        cron(ensure_audit_partitions, hour=0, minute=5, run_at_startup=True),
+    ]

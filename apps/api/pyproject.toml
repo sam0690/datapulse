@@ -5,7 +5,9 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
     "argon2-cffi>=25.1.0",
+    "arq>=0.25.0",
     "asyncpg>=0.32.0",
+    "boto3>=1.45.6",
     "email-validator>=2.4.0",
     "fastapi>=0.168.4",
     "pydantic-settings>=2.16.4",
@@ -37,8 +39,13 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC"]
+ignore = ["E501"]  # formatter owns line length
 
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["boto3", "botocore.*", "asyncpg"]
+ignore_missing_imports = true

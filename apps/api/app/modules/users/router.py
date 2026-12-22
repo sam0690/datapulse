@@ -4,11 +4,12 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import audit
 from app.core.rbac import AdminUser, require_role
 from app.core.security import hash_password
 from app.modules.auth.deps import CurrentUser, Session
@@ -63,7 +64,7 @@ async def get_user(user_id: uuid.UUID, s: Session, _: CurrentUser) -> UserOut:
 
 
 @router.post("/invite", response_model=InviteOut, status_code=201, dependencies=[Admin])
-async def invite(body: InviteIn, s: Session) -> InviteOut:
+async def invite(body: InviteIn, s: Session, request: Request, me: AdminUser) -> InviteOut:
     password = secrets.token_urlsafe(12)
     u = User(
         id=uuid.uuid4(), email=body.email, full_name=body.full_name,
@@ -75,12 +76,16 @@ async def invite(body: InviteIn, s: Session) -> InviteOut:
     except IntegrityError:
         raise HTTPException(409, "Email already registered") from None
     await _set_roles(s, u.id, body.roles)
+    await audit(s, request, actor_id=me.id, action="create", entity_type="user", entity_id=u.id,
+                after={"email": u.email, "roles": body.roles})  # fmt: skip
     await s.commit()
     return InviteOut(**(await _out(s, u)).model_dump(), temporary_password=password)
 
 
 @router.patch("/{user_id}", response_model=UserOut)
-async def patch_user(user_id: uuid.UUID, body: UserPatch, s: Session, me: AdminUser) -> UserOut:
+async def patch_user(
+    user_id: uuid.UUID, body: UserPatch, s: Session, request: Request, me: AdminUser
+) -> UserOut:
     u = await _get(s, user_id)
     data = body.model_dump(exclude_unset=True)
     if "timezone" in data:
@@ -96,17 +101,25 @@ async def patch_user(user_id: uuid.UUID, body: UserPatch, s: Session, me: AdminU
             .where(RefreshToken.user_id == u.id, RefreshToken.revoked_at.is_(None))
             .values(revoked_at=datetime.now(UTC))
         )
+    before = {k: getattr(u, k) for k in data}
     for k, v in data.items():
         setattr(u, k, v)
+    await audit(s, request, actor_id=me.id, action="update", entity_type="user", entity_id=u.id,
+                before=before, after=data)  # fmt: skip
     await s.commit()
     return await _out(s, u)
 
 
 @router.put("/{user_id}/roles", response_model=UserOut)
-async def put_roles(user_id: uuid.UUID, body: RolesIn, s: Session, me: AdminUser) -> UserOut:
+async def put_roles(
+    user_id: uuid.UUID, body: RolesIn, s: Session, request: Request, me: AdminUser
+) -> UserOut:
     u = await _get(s, user_id)
     if u.id == me.id and "admin" not in body.roles:
         raise HTTPException(409, "You cannot remove your own admin role")
+    before = (await _out(s, u)).roles
     await _set_roles(s, u.id, body.roles)
+    await audit(s, request, actor_id=me.id, action="role_change", entity_type="user", entity_id=u.id,
+                before={"roles": before}, after={"roles": body.roles})  # fmt: skip
     await s.commit()
     return await _out(s, u)

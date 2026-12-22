@@ -6,7 +6,7 @@ import subprocess
 import uuid
 from collections.abc import AsyncIterator
 
-import asyncpg  # type: ignore[import-untyped]
+import asyncpg
 import pytest
 from httpx import ASGITransport, AsyncClient
 
