@@ -68,7 +68,7 @@ export default function PipelineDetail() {
         <div>
           <h1 className="text-4xl">{p.name}</h1>
           <p className="mt-3 flex items-center gap-2">
-            <Badge tone={p.criticality}>{p.criticality}</Badge>
+            <Badge tone={p.criticality ?? "P3"}>{p.criticality ?? "P3"}</Badge>
             {p.archived_at && <Badge tone="muted">Archived</Badge>}
           </p>
         </div>

@@ -7,7 +7,7 @@ import type { Me } from "@/lib/api/types";
 
 const API = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") ?? "/";
   const res = await fetch(`${API}/api/v1/auth/me`, {
     headers: { cookie: (await cookies()).toString() },
@@ -23,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main id="top" className="wrap pb-24 pt-[calc(var(--nav)+32px)]">
         {children}
       </main>
+      {modal}
     </UserProvider>
   );
 }

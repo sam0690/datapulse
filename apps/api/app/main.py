@@ -17,6 +17,7 @@ from app.modules.attachments.router import router as attachments_router
 from app.modules.auth.router import router as auth_router
 from app.modules.incidents.router import router as incidents_router
 from app.modules.pipelines.router import router as pipelines_router
+from app.modules.search.router import router as search_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.teams.router import router as teams_router
 from app.modules.users.router import router as users_router
@@ -48,6 +49,7 @@ api.include_router(pipelines_router)
 api.include_router(incidents_router)
 api.include_router(attachments_router)
 api.include_router(tasks_router)
+api.include_router(search_router)
 
 
 app.include_router(api)

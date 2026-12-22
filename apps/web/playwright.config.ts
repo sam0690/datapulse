@@ -35,7 +35,7 @@ export default defineConfig({
     {
       command: CI ? "pnpm build && pnpm start --port 3200" : "pnpm dev --port 3200",
       url: "http://localhost:3200/login",
-      env: { API_INTERNAL_URL: "http://localhost:8100" },
+      env: { API_INTERNAL_URL: "http://localhost:8100", NEXT_PUBLIC_WS_URL: "ws://localhost:8100/ws" },
       timeout: 360_000,
       reuseExistingServer: false,
     },

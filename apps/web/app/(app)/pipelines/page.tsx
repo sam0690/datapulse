@@ -137,7 +137,7 @@ export default function PipelinesPage() {
                     {p.archived_at && <Badge tone="muted">Archived</Badge>}
                   </td>
                   <td className="px-3">
-                    <Badge tone={p.criticality}>{p.criticality}</Badge>
+                    <Badge tone={p.criticality ?? "P3"}>{p.criticality ?? "P3"}</Badge>
                   </td>
                   <td className="px-3">{p.orchestrator}</td>
                   <td className="px-3 font-mono">{p.schedule}</td>

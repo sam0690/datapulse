@@ -12,6 +12,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionLocal, engine
 from app.core.security import hash_password
@@ -19,6 +20,10 @@ from app.modules.incidents import links, service
 from app.modules.incidents.models import CauseCategory, Incident, IncidentComment
 from app.modules.incidents.schemas import IncidentCreate, LinkIn, TransitionIn
 from app.modules.pipelines.models import Pipeline
+from app.modules.tasks import service as tasks_svc
+from app.modules.tasks.models import BoardStatus, Task
+from app.modules.tasks.schemas import LinkIn as TaskLinkIn
+from app.modules.tasks.schemas import MoveIn, TaskCreate
 from app.modules.users.models import Role, Team, TeamMember, User, UserRole
 
 PASSWORD = "demo-password-1"
@@ -120,7 +125,15 @@ async def main() -> None:
             select(func.count()).select_from(Incident).where(Incident.tags.contains(["seed"]))
         )
         if seeded:
-            print(f"already seeded ({seeded} incidents). Nothing to do.")
+            print(f"already seeded ({seeded} incidents).")
+            by_email = {u.email: u for u in await s.scalars(select(User))}
+            await seed_tasks(
+                s,
+                {"monitor": by_email["lena.monitor@example.com"], "monitor2": by_email["omar.monitor@example.com"],
+                 "lead": by_email["priya.lead@example.com"], "engineer": by_email["sam.engineer@example.com"]},
+                rng,
+            )  # fmt: skip
+            await engine.dispose()
             return
 
         roles = {n: i for i, n in (await s.execute(select(Role.id, Role.name))).all()}
@@ -249,7 +262,87 @@ async def main() -> None:
         print(
             f"seeded {count} incidents across {len(pls)} pipelines. Demo password for new users: {PASSWORD}"
         )
+        await seed_tasks(s, users, rng)
     await engine.dispose()
+
+
+async def seed_tasks(s: AsyncSession, users: dict[str, User], rng: random.Random) -> None:
+    if await s.scalar(select(func.count()).select_from(Task)):
+        print("tasks already present, skipping task seed")
+        return
+    sts = {x.name: x.id for x in await s.scalars(select(BoardStatus))}
+    actors = [users["monitor"], users["monitor2"], users["engineer"], users["lead"]]
+    today = datetime.now(UTC).date()
+    incs = (
+        await s.scalars(
+            select(Incident)
+            .where(Incident.tags.contains(["seed"]))
+            .order_by(Incident.failed_at.desc())
+        )
+    ).all()
+    plan = [
+        # title, type, priority, status, due offset (days), incident index or None
+        ("Add a schema check before the orders load", "follow_up", "high", "In Progress", 2, 0),
+        (
+            "Rotate the S3 access key and update the connection",
+            "task",
+            "highest",
+            "In Review",
+            -1,
+            1,
+        ),
+        (
+            "Investigate repeated warehouse connection timeouts",
+            "investigation",
+            "high",
+            "In Progress",
+            5,
+            2,
+        ),
+        ("Write the runbook for CRM rate limits", "task", "medium", "To Do", 7, 3),
+        ("Dedupe step for the orders staging table", "improvement", "medium", "To Do", None, 4),
+        ("Fix null customer segment join", "bug", "high", "Blocked", -3, 5),
+        ("Raise executor memory for month-end", "task", "low", "Done", None, 6),
+        ("Agree deprecation notice with the CRM team", "follow_up", "medium", "To Do", 10, 7),
+        ("Alert when consumer lag passes 900k", "improvement", "medium", "To Do", 14, None),
+        ("Document the stage structure of payments_ledger", "task", "low", "To Do", None, None),
+        ("Review the handover template", "task", "lowest", "Won't Do", None, None),
+        ("Backfill October partitions", "task", "medium", "Done", None, None),
+    ]
+    made = []
+    for i, (title, typ, prio, status, due, inc_i) in enumerate(plan):
+        a = actors[i % len(actors)]
+        linked = incs[inc_i] if inc_i is not None and inc_i < len(incs) else None
+        t = await tasks_svc.create_task(
+            s,
+            TaskCreate(
+                title=title, type=typ, priority=prio, assignee_id=actors[(i + 1) % len(actors)].id,  # type: ignore[arg-type]
+                due_date=today + timedelta(days=due) if due is not None else None,
+                incident_keys=[linked.key] if linked else [], pipeline_id=linked.pipeline_id if linked else None,
+            ),
+            a,
+        )  # fmt: skip
+        if status != "To Do":
+            await tasks_svc.move_task(s, t, MoveIn(status_id=sts[status]), a)
+        made.append(t)
+    await tasks_svc.create_task(
+        s,
+        TaskCreate(title="Write the test for the schema check", parent_key=made[0].key),
+        users["monitor"],
+    )
+    await tasks_svc.create_task(
+        s,
+        TaskCreate(title="Announce the check in #data-eng", parent_key=made[0].key),
+        users["monitor"],
+    )
+    await tasks_svc.add_task_link(
+        s, made[5], TaskLinkIn(to_key=made[2].key, link_type="is_blocked_by"), users["lead"]
+    )
+    await tasks_svc.add_task_link(
+        s, made[0], TaskLinkIn(to_key=made[4].key, link_type="relates_to"), users["lead"]
+    )
+    await s.commit()
+    print(f"seeded {len(made) + 2} tasks on the DM board")
 
 
 if __name__ == "__main__":

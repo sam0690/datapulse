@@ -20,3 +20,13 @@ export type Severity = Incident["severity"];
 
 export type SimilarIncident = components["schemas"]["SimilarOut"];
 export type PipelineStats = components["schemas"]["PipelineStats"];
+
+export type Board = components["schemas"]["BoardOut"];
+export type BoardView = components["schemas"]["BoardView"];
+export type BoardStatus = components["schemas"]["StatusOut"];
+export type Task = components["schemas"]["TaskOut"];
+export type TaskCard = components["schemas"]["TaskCard"];
+export type TaskEvent = components["schemas"]["EventOut"];
+export type TaskComment = components["schemas"]["CommentOut"];
+export type Priority = Task["priority"];
+export type TaskType = Task["type"];

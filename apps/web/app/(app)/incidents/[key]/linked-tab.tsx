@@ -11,6 +11,7 @@ import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/api/client";
 import type { Incident } from "@/lib/api/types";
+import { PRIORITY_LABEL } from "@/lib/tasks";
 import { hasRole } from "@/lib/roles";
 
 import type { Problem } from "./use-incident";
@@ -64,8 +65,48 @@ export function LinkedTab({ inc }: { inc: Incident }) {
     onSuccess: refresh,
   });
 
+  const tasks = useQuery({
+    queryKey: ["incident-tasks", inc.key],
+    queryFn: async () => (await api.GET("/api/v1/incidents/{key}/tasks", { params: { path: { key: inc.key } } })).data ?? [],
+  });
+  const [fu, setFu] = React.useState("");
+  const [fuMsg, setFuMsg] = React.useState("");
+  const followUp = useMutation({
+    mutationFn: async () => api.POST("/api/v1/incidents/{key}/follow-up-task", { params: { path: { key: inc.key } }, body: { title: fu.trim() || null } }),
+    onSuccess: (r) => {
+      if (r.response.ok) {
+        setFu("");
+        setFuMsg("");
+        void qc.invalidateQueries({ queryKey: ["incident-tasks", inc.key] });
+        void qc.invalidateQueries({ queryKey: ["board"] });
+      } else setFuMsg("Could not create the follow-up task.");
+    },
+  });
+
   return (
     <div className="max-w-3xl space-y-10">
+      <section>
+        <h2 className="mb-3 text-xl">Follow-up tasks</h2>
+        <ul className="mb-4 divide-y divide-line border-y border-line">
+          {tasks.data?.map((t) => (
+            <li key={t.key} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+              <Link href={`/tasks/${t.key}`} className="link font-mono">{t.key}</Link>
+              <span className="min-w-0 flex-1 truncate">{t.title}</span>
+              <span className="text-muted">{t.status.name}</span>
+              <span className="text-muted">{PRIORITY_LABEL[t.priority]}</span>
+            </li>
+          ))}
+          {tasks.data?.length === 0 && <li className="py-3 text-muted">No tasks linked to this incident.</li>}
+        </ul>
+        {canWrite && (
+          <form onSubmit={(e) => { e.preventDefault(); followUp.mutate(); }} className="flex flex-wrap items-end gap-3">
+            <Field label="Follow-up title (optional)" value={fu} onChange={(e) => setFu(e.target.value)} className="w-96" />
+            <Button type="submit" size="sm" disabled={followUp.isPending}>Create follow-up task</Button>
+            <p role="status" className="text-sm text-sev1">{fuMsg}</p>
+          </form>
+        )}
+      </section>
+
       <section>
         <h2 className="mb-3 text-xl">Recurrence family</h2>
         {family.data && family.data.count > 1 ? (
