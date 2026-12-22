@@ -1,0 +1,110 @@
+# DataPulse. `make help` lists everything.
+# Dev: Postgres, Redis, S3 and Mailpit in Docker Compose; API, worker and web run on the host with reload.
+# Prod: everything in Docker Compose behind Caddy (infra/compose/docker-compose.prod.yml, env in .env.prod).
+
+DEV  := docker compose -f infra/compose/docker-compose.yml
+PROD := docker compose -f infra/compose/docker-compose.prod.yml --env-file .env.prod
+RUN  := .run
+
+.DEFAULT_GOAL := help
+.PHONY: help dev dev-up dev-down dev-infra dev-infra-down dev-migrate dev-seed dev-status dev-logs \
+        dev-api dev-worker dev-web test lint \
+        prod-check prod-build prod-up prod-down prod-restart prod-ps prod-logs prod-migrate prod-backup prod-restore-drill
+
+help: ## this list
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+# ---- dev -------------------------------------------------------------------------------------------------
+
+dev: dev-up ## alias for dev-up
+
+dev-up: dev-infra dev-migrate ## start everything for development (infra in Docker, api + worker + web in the background)
+	@mkdir -p $(RUN)
+	@$(MAKE) --no-print-directory _start NAME=api    DIR=apps/api CMD="uv run uvicorn app.main:app --port 8000 --reload"
+	@$(MAKE) --no-print-directory _start NAME=worker DIR=apps/api CMD="uv run arq app.workers.settings.WorkerSettings"
+	@$(MAKE) --no-print-directory _start NAME=web    DIR=apps/web CMD="pnpm dev --port 3000"
+	@printf "\nweb http://localhost:3000   api http://localhost:8000/docs   mail http://localhost:8025   logs: make dev-logs\n"
+
+dev-down: ## stop api, worker and web, then the Docker infra (data is kept)
+	@for n in web worker api; do \
+	  if [ -f $(RUN)/$$n.pid ]; then kill -- -$$(cat $(RUN)/$$n.pid) 2>/dev/null || kill $$(cat $(RUN)/$$n.pid) 2>/dev/null || true; rm -f $(RUN)/$$n.pid; echo "stopped $$n"; fi; \
+	done
+	@$(DEV) stop
+
+dev-infra: ## Postgres, Redis, S3, Mailpit only
+	$(DEV) up -d --wait postgres redis s3 mailpit
+
+dev-infra-down: ## stop the Docker infra (keeps data)
+	$(DEV) stop
+
+dev-migrate: ## apply database migrations
+	cd apps/api && uv run alembic upgrade head
+
+dev-seed: ## demo users, pipelines, incidents and tasks (safe to repeat)
+	cd apps/api && PYTHONPATH=. uv run python scripts/seed_demo.py
+
+dev-api: ## run the API in the foreground
+	cd apps/api && uv run uvicorn app.main:app --port 8000 --reload
+
+dev-worker: ## run the worker in the foreground (notifications, PDF export, reminders)
+	cd apps/api && uv run arq app.workers.settings.WorkerSettings
+
+dev-web: ## run the web app in the foreground
+	cd apps/web && pnpm dev --port 3000
+
+dev-status: ## what is running
+	@$(DEV) ps --format 'table {{.Name}}\t{{.Status}}'
+	@for n in api worker web; do \
+	  if [ -f $(RUN)/$$n.pid ] && kill -0 $$(cat $(RUN)/$$n.pid) 2>/dev/null; then echo "$$n: running (pid $$(cat $(RUN)/$$n.pid))"; else echo "$$n: stopped"; fi; \
+	done
+
+dev-logs: ## follow api, worker and web logs
+	@tail -n 40 -F $(RUN)/api.log $(RUN)/worker.log $(RUN)/web.log
+
+# start NAME in DIR with CMD, detached, logging to .run/NAME.log (skips if already running)
+_start:
+	@if [ -f $(RUN)/$(NAME).pid ] && kill -0 $$(cat $(RUN)/$(NAME).pid) 2>/dev/null; then echo "$(NAME): already running"; else \
+	  cd $(DIR) && setsid sh -c 'echo $$$$ > $(CURDIR)/$(RUN)/$(NAME).pid; exec $(CMD)' < /dev/null > $(CURDIR)/$(RUN)/$(NAME).log 2>&1 & echo "$(NAME): started"; fi
+
+test: ## API tests, then web typecheck, lint and unit tests (needs the dev infra)
+	cd apps/api && uv run ruff check . && uv run mypy . && uv run pytest -q
+	cd apps/web && pnpm typecheck && pnpm lint && pnpm test
+
+lint: ## fast checks only
+	cd apps/api && uv run ruff check . && uv run ruff format --check . && uv run mypy .
+	cd apps/web && pnpm typecheck && pnpm lint
+
+# ---- prod ------------------------------------------------------------------------------------------------
+
+prod-check: ## fail early if .env.prod is missing or still has blanks
+	@test -f .env.prod || { echo ".env.prod not found: cp .env.prod.example .env.prod and fill it in"; exit 1; }
+	@! grep -Eq '^(JWT_SECRET|STORAGE_ACCESS_KEY_ID|STORAGE_SECRET_ACCESS_KEY|STORAGE_BUCKET_ATTACHMENTS|STORAGE_BUCKET_EXPORTS|STORAGE_PUBLIC_ORIGIN|POSTGRES_PASSWORD)=$$' .env.prod || { echo ".env.prod has empty required values"; exit 1; }
+	@! grep -q '^POSTGRES_PASSWORD=change-me' .env.prod || { echo "POSTGRES_PASSWORD is still the example value"; exit 1; }
+
+prod-build: prod-check ## build the api and web images
+	$(PROD) build
+
+prod-up: prod-check ## build and start production (migrations run first, automatically)
+	$(PROD) up -d --build
+	@$(PROD) ps
+
+prod-down: ## stop production (data volumes are kept)
+	$(PROD) down
+
+prod-restart: prod-check ## restart api, worker and web without touching the database
+	$(PROD) restart api worker web
+
+prod-ps: ## production service status
+	$(PROD) ps
+
+prod-logs: ## follow production logs (S=api to pick a service)
+	$(PROD) logs -f --tail 100 $(S)
+
+prod-migrate: prod-check ## run migrations on their own
+	$(PROD) run --rm migrate
+
+prod-backup: prod-check ## nightly-style database backup into ./backups
+	PG_DOCKER=$$($(PROD) ps -q postgres) PGUSER=$$(grep ^POSTGRES_USER .env.prod | cut -d= -f2) PGDATABASE=$$(grep ^POSTGRES_DB .env.prod | cut -d= -f2) infra/scripts/backup.sh
+
+prod-restore-drill: prod-check ## prove the latest backup restores (F=path to pick a file)
+	PG_DOCKER=$$($(PROD) ps -q postgres) PGUSER=$$(grep ^POSTGRES_USER .env.prod | cut -d= -f2) PGDATABASE=$$(grep ^POSTGRES_DB .env.prod | cut -d= -f2) infra/scripts/restore-drill.sh $${F:-$$(ls -t backups/*.dump | head -1)}
