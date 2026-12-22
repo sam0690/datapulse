@@ -9,7 +9,8 @@
     "lint": "eslint",
     "gen:api": "cd ../api && uv run python -c \"import json; from app.main import app; print(json.dumps(app.openapi()))\" > ../web/openapi.json && cd ../web && openapi-typescript openapi.json -o lib/api/schema.d.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.25",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

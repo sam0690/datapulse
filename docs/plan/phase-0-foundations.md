@@ -10,4 +10,4 @@ Exit: login works, pipelines CRUD, CI green.
 - [x] T0.8 Pipelines registry CRUD/archive/search, teams, CSV import (PIP-1, PIP-3, PIP-4)
 - [x] T0.9 Web skeleton + design-taste-frontend tokens, app shell, login page, nav, command palette stub
 - [x] T0.10 Web: login, session middleware, pipelines UI, admin users page
-- [ ] T0.11 CI + Playwright: login → create pipeline
+- [x] T0.11 CI + Playwright: login → create pipeline

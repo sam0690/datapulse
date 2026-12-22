@@ -11,12 +11,15 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 TEST_DB = "datapulse_test"
-os.environ["DATABASE_URL"] = f"postgresql+asyncpg://datapulse:datapulse@localhost:5433/{TEST_DB}"
+PG_PORT = os.environ.get("TEST_PG_PORT", "5433")
+os.environ["DATABASE_URL"] = (
+    f"postgresql+asyncpg://datapulse:datapulse@localhost:{PG_PORT}/{TEST_DB}"
+)
 os.environ["REDIS_URL"] = "redis://localhost:6379/15"
 
 
 async def _ensure_db() -> None:
-    conn = await asyncpg.connect("postgresql://datapulse:datapulse@localhost:5433/postgres")
+    conn = await asyncpg.connect(f"postgresql://datapulse:datapulse@localhost:{PG_PORT}/postgres")
     try:
         if not await conn.fetchval("SELECT 1 FROM pg_database WHERE datname=$1", TEST_DB):
             await conn.execute(f"CREATE DATABASE {TEST_DB}")

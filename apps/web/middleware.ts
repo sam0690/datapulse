@@ -10,7 +10,7 @@ export function middleware(req: NextRequest) {
   const hasAccess = req.cookies.has("dp_access");
 
   if (pathname === "/login") {
-    return hasAccess ? NextResponse.redirect(new URL("/", req.url)) : NextResponse.next();
+    return hasAccess ? NextResponse.redirect(new URL("/pipelines", req.url)) : NextResponse.next();
   }
   if (!hasAccess) {
     const url = new URL("/refresh", req.url);

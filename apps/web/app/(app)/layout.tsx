@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const me = (await res.json()) as Me;
 
   return (
-    <UserProvider value={me}>
+    <UserProvider me={me}>
       <AppHeader />
       <main id="top" className="wrap pb-24 pt-[calc(var(--nav)+32px)]">
         {children}
