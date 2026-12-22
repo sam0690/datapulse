@@ -8,7 +8,7 @@ RUN  := .run
 
 .DEFAULT_GOAL := help
 .PHONY: help dev dev-up dev-down dev-infra dev-infra-down dev-migrate dev-seed storage-check storage-cors dev-status dev-logs \
-        dev-api dev-worker dev-web test lint \
+        dev-api dev-worker dev-web test lint ci ci-quick _ci-guard \
         prod-check prod-build prod-up prod-down prod-restart prod-ps prod-logs prod-migrate prod-storage-check prod-storage-cors prod-backup prod-restore-drill
 
 help: ## this list
@@ -75,6 +75,22 @@ _start:
 test: ## API tests, then web typecheck, lint and unit tests (needs the dev infra)
 	cd apps/api && uv run ruff check . && uv run mypy . && uv run pytest -q
 	cd apps/web && pnpm typecheck && pnpm lint && pnpm test
+
+ci: _ci-guard dev-infra ## everything the GitHub workflow runs, locally: lint, types, API tests, web build, Playwright
+	cd apps/api && uv sync --frozen && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q
+	cd apps/web && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test
+	cd apps/web && pnpm gen:api && git diff --exit-code lib/api/schema.d.ts || { echo "lib/api/schema.d.ts is out of date: run pnpm gen:api and commit it"; exit 1; }
+	cd apps/web && pnpm build
+	cd apps/web && pnpm e2e
+	@printf "\nci passed\n"
+
+ci-quick: dev-infra ## ci without the web build and Playwright (a few minutes faster)
+	cd apps/api && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q
+	cd apps/web && pnpm lint && pnpm typecheck && pnpm test
+
+# `pnpm build` and `pnpm dev` share apps/web/.next: building under a running dev server breaks it
+_ci-guard:
+	@if [ -f $(RUN)/web.pid ] && kill -0 $$(cat $(RUN)/web.pid) 2>/dev/null; then echo "The dev web server is running and shares .next with the build. Run make dev-down first."; exit 1; fi
 
 lint: ## fast checks only
 	cd apps/api && uv run ruff check . && uv run ruff format --check . && uv run mypy .
