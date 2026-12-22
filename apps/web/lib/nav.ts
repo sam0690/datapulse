@@ -6,5 +6,7 @@ export const NAV: { label: string; href: string; minRole?: Role }[] = [
   { label: "Board", href: "/boards/DM" },
   { label: "My work", href: "/my-work" },
   { label: "Pipelines", href: "/pipelines" },
+  { label: "Shifts", href: "/shifts" },
+  { label: "Handovers", href: "/handovers" },
   { label: "Admin", href: "/admin/users", minRole: "admin" },
 ];

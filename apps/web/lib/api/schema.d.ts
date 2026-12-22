@@ -936,6 +936,221 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shift-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_shift_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_api_v1_shift_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shift-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Template */
+        patch: operations["patch_template_api_v1_shift_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Shifts */
+        get: operations["list_shifts_api_v1_shifts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current
+         * @description Who is on shift now (SHF-3). Normally one shift; several if templates overlap.
+         */
+        get: operations["current_api_v1_shifts_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts/{shift_id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Assignments */
+        put: operations["put_assignments_api_v1_shifts__shift_id__assignments_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handovers/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft
+         * @description Idempotent: the shift's primary gets the same draft back until it is submitted.
+         */
+        post: operations["draft_api_v1_handovers_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Handovers
+         * @description SHF-9: history by text, date, shift, person and pipeline.
+         */
+        get: operations["list_handovers_api_v1_handovers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handovers/{hid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Handover */
+        get: operations["get_handover_api_v1_handovers__hid__get"];
+        /** Update */
+        put: operations["update_api_v1_handovers__hid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handovers/{hid}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit */
+        post: operations["submit_api_v1_handovers__hid__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handovers/{hid}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge */
+        post: operations["acknowledge_api_v1_handovers__hid__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handovers/{hid}/request-clarification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Clarification */
+        post: operations["request_clarification_api_v1_handovers__hid__request_clarification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handovers/{hid}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Comment */
+        post: operations["add_comment_api_v1_handovers__hid__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -974,6 +1189,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AckIn */
+        AckIn: {
+            /** Accepted Item Ids */
+            accepted_item_ids?: string[] | null;
+        };
+        /** AssigneeOut */
+        AssigneeOut: {
+            user: components["schemas"]["UserBrief"];
+            /** Is Primary */
+            is_primary: boolean;
+        };
+        /** AssignmentsIn */
+        AssignmentsIn: {
+            /**
+             * User Ids
+             * @default []
+             */
+            user_ids?: string[];
+            /** Primary Id */
+            primary_id?: string | null;
+        };
         /** AttachmentOut */
         AttachmentOut: {
             /**
@@ -1090,16 +1326,16 @@ export interface components {
             /** Description */
             description: string | null;
         };
+        /** ClarifyIn */
+        ClarifyIn: {
+            /** Comment */
+            comment: string;
+        };
         /** Column */
         Column: {
             status: components["schemas"]["StatusOut"];
             /** Tasks */
             tasks: components["schemas"]["TaskCard"][];
-        };
-        /** CommentIn */
-        CommentIn: {
-            /** Body */
-            body: string;
         };
         /** CommentOut */
         CommentOut: {
@@ -1133,6 +1369,14 @@ export interface components {
             url: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** DraftIn */
+        DraftIn: {
+            /**
+             * Shift Instance Id
+             * Format: uuid
+             */
+            shift_instance_id: string;
         };
         /** EventOut */
         EventOut: {
@@ -1183,6 +1427,130 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandoverCard */
+        HandoverCard: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "submitted" | "clarification_requested" | "acknowledged";
+            from_shift: components["schemas"]["ShiftBrief"];
+            from_user: components["schemas"]["UserBrief"];
+            to_user: components["schemas"]["UserBrief"] | null;
+            /** Summary */
+            summary: string | null;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+        };
+        /** HandoverCommentOut */
+        HandoverCommentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            author: components["schemas"]["UserBrief"];
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** HandoverItemOut */
+        HandoverItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "incident" | "task" | "pipeline" | "note";
+            /** Incident Id */
+            incident_id: string | null;
+            /** Task Id */
+            task_id: string | null;
+            /** Pipeline Id */
+            pipeline_id: string | null;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /** Note */
+            note: string | null;
+            /** Reassign */
+            reassign: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "accepted" | "declined";
+            /** Position */
+            position: number;
+        };
+        /** HandoverOut */
+        HandoverOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "submitted" | "clarification_requested" | "acknowledged";
+            from_shift: components["schemas"]["ShiftBrief"];
+            from_user: components["schemas"]["UserBrief"];
+            to_user: components["schemas"]["UserBrief"] | null;
+            /** Summary */
+            summary: string | null;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            to_shift: components["schemas"]["ShiftBrief"] | null;
+            /** Risks */
+            risks: string | null;
+            /** Pipeline Health */
+            pipeline_health: {
+                [key: string]: unknown;
+            }[];
+            /** Items */
+            items: components["schemas"]["HandoverItemOut"][];
+            /** Comments */
+            comments: components["schemas"]["HandoverCommentOut"][];
+            /** Version */
+            version: number;
+            acknowledged_by: components["schemas"]["UserBrief"] | null;
+        };
+        /** HandoverPatch */
+        HandoverPatch: {
+            /** Summary */
+            summary?: string | null;
+            /** Risks */
+            risks?: string | null;
+            /**
+             * Items
+             * @default []
+             */
+            items?: components["schemas"]["ItemPatch"][];
         };
         /** Hit */
         Hit: {
@@ -1537,6 +1905,18 @@ export interface components {
             /** Temporary Password */
             temporary_password: string;
         };
+        /** ItemPatch */
+        ItemPatch: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /** Reassign */
+            reassign?: boolean | null;
+        };
         /** LinkOut */
         LinkOut: {
             /**
@@ -1817,6 +2197,56 @@ export interface components {
             tasks: components["schemas"]["Hit"][];
             /** Pipelines */
             pipelines: components["schemas"]["Hit"][];
+        };
+        /** ShiftBrief */
+        ShiftBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /** ShiftOut */
+        ShiftOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Assignees */
+            assignees: components["schemas"]["AssigneeOut"][];
+            primary: components["schemas"]["UserBrief"] | null;
         };
         /** SimilarIn */
         SimilarIn: {
@@ -2115,6 +2545,84 @@ export interface components {
             /** Member Ids */
             member_ids: string[];
         };
+        /** TemplateIn */
+        TemplateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /**
+             * Timezone
+             * @default Asia/Kathmandu
+             */
+            timezone?: string;
+            /**
+             * Days Of Week
+             * @default [
+             *       1,
+             *       2,
+             *       3,
+             *       4,
+             *       5,
+             *       6,
+             *       7
+             *     ]
+             */
+            days_of_week?: number[];
+            /** Team Id */
+            team_id?: string | null;
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Team Id */
+            team_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Timezone */
+            timezone: string;
+            /** Days Of Week */
+            days_of_week: number[];
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** TemplatePatch */
+        TemplatePatch: {
+            /** Name */
+            name?: string | null;
+            /** Start Time */
+            start_time?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Days Of Week */
+            days_of_week?: number[] | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
         /** TransitionIn */
         TransitionIn: {
             /**
@@ -2199,6 +2707,16 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** CommentIn */
+        app__modules__handovers__schemas__CommentIn: {
+            /** Body */
+            body: string;
+        };
+        /** CommentIn */
+        app__modules__incidents__schemas__CommentIn: {
+            /** Body */
+            body: string;
+        };
         /** LinkIn */
         app__modules__incidents__schemas__LinkIn: {
             /** To Key */
@@ -2224,6 +2742,11 @@ export interface components {
             slug: string;
             /** Criticality */
             criticality: string;
+        };
+        /** CommentIn */
+        app__modules__tasks__schemas__CommentIn: {
+            /** Body */
+            body: string;
         };
         /** LinkIn */
         app__modules__tasks__schemas__LinkIn: {
@@ -3280,7 +3803,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentIn"];
+                "application/json": components["schemas"]["app__modules__incidents__schemas__CommentIn"];
             };
         };
         responses: {
@@ -3350,7 +3873,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentIn"];
+                "application/json": components["schemas"]["app__modules__incidents__schemas__CommentIn"];
             };
         };
         responses: {
@@ -4494,7 +5017,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentIn"];
+                "application/json": components["schemas"]["app__modules__tasks__schemas__CommentIn"];
             };
         };
         responses: {
@@ -4564,7 +5087,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentIn"];
+                "application/json": components["schemas"]["app__modules__tasks__schemas__CommentIn"];
             };
         };
         responses: {
@@ -4741,6 +5264,505 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_shift_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_api_v1_shift_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_template_api_v1_shift_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shifts_api_v1_shifts_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_api_v1_shifts_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_assignments_api_v1_shifts__shift_id__assignments_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_api_v1_handovers_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_handovers_api_v1_handovers_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                status?: ("draft" | "submitted" | "clarification_requested" | "acknowledged") | null;
+                /** @description shift template name */
+                shift?: string | null;
+                user_id?: string | null;
+                pipeline_id?: string | null;
+                from?: string | null;
+                to?: string | null;
+                incoming?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverCard"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_handover_api_v1_handovers__hid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hid: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_v1_handovers__hid__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                hid: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_api_v1_handovers__hid__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hid: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_api_v1_handovers__hid__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hid: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_clarification_api_v1_handovers__hid__request_clarification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hid: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClarifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_comment_api_v1_handovers__hid__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hid: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__handovers__schemas__CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
                 };
             };
             /** @description Validation Error */

@@ -30,3 +30,9 @@ export type TaskEvent = components["schemas"]["EventOut"];
 export type TaskComment = components["schemas"]["CommentOut"];
 export type Priority = Task["priority"];
 export type TaskType = Task["type"];
+
+export type ShiftTemplate = components["schemas"]["TemplateOut"];
+export type Shift = components["schemas"]["ShiftOut"];
+export type HandoverCard = components["schemas"]["HandoverCard"];
+export type Handover = components["schemas"]["HandoverOut"];
+export type HandoverItem = components["schemas"]["HandoverItemOut"];

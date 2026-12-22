@@ -19,7 +19,7 @@ class ShiftBrief(BaseModel):
     ends_at: datetime
 
 
-class ItemOut(BaseModel):
+class HandoverItemOut(BaseModel):
     id: uuid.UUID
     item_type: Literal["incident", "task", "pipeline", "note"]
     incident_id: uuid.UUID | None
@@ -32,7 +32,7 @@ class ItemOut(BaseModel):
     position: int
 
 
-class CommentOut(BaseModel):
+class HandoverCommentOut(BaseModel):
     id: uuid.UUID
     author: UserBrief
     body: str
@@ -55,8 +55,8 @@ class HandoverOut(HandoverCard):
     to_shift: ShiftBrief | None
     risks: str | None
     pipeline_health: list[dict[str, Any]]
-    items: list[ItemOut]
-    comments: list[CommentOut]
+    items: list[HandoverItemOut]
+    comments: list[HandoverCommentOut]
     version: int
     acknowledged_by: UserBrief | None
 

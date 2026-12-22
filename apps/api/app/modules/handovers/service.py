@@ -9,10 +9,10 @@ from app.core.errors import ProblemError
 from app.core.outbox import emit
 from app.modules.handovers.models import Handover, HandoverComment, HandoverItem
 from app.modules.handovers.schemas import (
-    CommentOut,
+    HandoverCommentOut,
     HandoverCard,
     HandoverOut,
-    ItemOut,
+    HandoverItemOut,
     ShiftBrief,
     UserBrief,
 )
@@ -364,9 +364,11 @@ async def to_out(s: AsyncSession, h: Handover) -> HandoverOut:
         to_shift=to_shift,
         risks=h.risks,
         pipeline_health=h.pipeline_health_snapshot,
-        items=[ItemOut.model_validate(i, from_attributes=True) for i in items],
+        items=[HandoverItemOut.model_validate(i, from_attributes=True) for i in items],
         comments=[
-            CommentOut(id=c.id, author=users[c.author_id], body=c.body, created_at=c.created_at)
+            HandoverCommentOut(
+                id=c.id, author=users[c.author_id], body=c.body, created_at=c.created_at
+            )
             for c in comments
         ],
         version=h.version,
