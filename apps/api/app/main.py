@@ -13,6 +13,8 @@ from app.core.middleware import install_middleware
 from app.core.redis import redis_client
 from app.core.storage import get_storage
 from app.modules.auth.router import router as auth_router
+from app.modules.pipelines.router import router as pipelines_router
+from app.modules.teams.router import router as teams_router
 from app.modules.users.router import router as users_router
 
 
@@ -37,6 +39,8 @@ api = APIRouter(prefix="/api/v1")
 
 api.include_router(auth_router)
 api.include_router(users_router)
+api.include_router(teams_router)
+api.include_router(pipelines_router)
 
 
 app.include_router(api)
