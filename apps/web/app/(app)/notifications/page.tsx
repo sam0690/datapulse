@@ -26,6 +26,7 @@ export default function Notifications() {
   const unread = list.data?.pages[0]?.unread_count ?? 0;
 
   async function toggle(type: string, enabled: boolean) {
+    qc.setQueryData<NonNullable<typeof prefs.data>>(["notification-prefs"], (old) => old?.map((p) => (p.type === type ? { ...p, in_app: enabled } : p)));
     await api.PUT("/api/v1/notifications/preferences", { body: [{ type, channel: "in_app", enabled }] });
     await qc.invalidateQueries({ queryKey: ["notification-prefs"] });
   }

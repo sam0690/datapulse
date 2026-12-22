@@ -18,10 +18,12 @@ const OPEN_STATES: IncidentStatus[] = ["open", "investigating", "mitigated", "re
 
 function IncidentsInner() {
   const me = useMe();
-  const initialPipeline = useSearchParams().get("pipeline") ?? "";
+  const params = useSearchParams();
+  const initialPipeline = params.get("pipeline") ?? "";
+  const initialSeverity = (["sev1", "sev2", "sev3", "sev4"].includes(params.get("severity") ?? "") ? params.get("severity") : "") as "" | Severity;
   const [q, setQ] = React.useState("");
   const [status, setStatus] = React.useState<"" | "active" | IncidentStatus>(initialPipeline ? "" : "active");
-  const [severity, setSeverity] = React.useState<"" | Severity>("");
+  const [severity, setSeverity] = React.useState<"" | Severity>(initialSeverity);
   const [pipelineId, setPipelineId] = React.useState(initialPipeline);
   const [mine, setMine] = React.useState(false);
   const [sort, setSort] = React.useState<"newest" | "oldest" | "severity" | "relevance">("newest");

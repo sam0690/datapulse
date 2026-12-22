@@ -1399,6 +1399,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_dashboard_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trends */
+        get: operations["trends_api_v1_dashboard_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/top-pipelines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Top Pipelines */
+        get: operations["top_pipelines_api_v1_dashboard_top_pipelines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/root-causes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Root Causes */
+        get: operations["root_causes_api_v1_dashboard_root_causes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Task Stats
+         * @description Tasks are live data, not history: the date range does not apply, pipeline and team do.
+         */
+        get: operations["task_stats_api_v1_dashboard_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -2525,6 +2613,20 @@ export interface components {
             /** Unread Count */
             unread_count: number;
         };
+        /** OverdueTask */
+        OverdueTask: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Assignee */
+            assignee: string | null;
+        };
         /** PipelineCreate */
         PipelineCreate: {
             /** Description */
@@ -2805,6 +2907,13 @@ export interface components {
             /** Roles */
             roles: ("viewer" | "monitor" | "engineer" | "lead" | "admin")[];
         };
+        /** RootCause */
+        RootCause: {
+            /** Cause */
+            cause: string;
+            /** Incidents */
+            incidents: number;
+        };
         /** SearchOut */
         SearchOut: {
             /** Incidents */
@@ -3035,6 +3144,15 @@ export interface components {
             /** Category */
             category: string;
         };
+        /** StatusCount */
+        StatusCount: {
+            /** Status */
+            status: string;
+            /** Category */
+            category: string;
+            /** Count */
+            count: number;
+        };
         /** StatusOut */
         StatusOut: {
             /**
@@ -3053,6 +3171,29 @@ export interface components {
             position: number;
             /** Wip Limit */
             wip_limit: number | null;
+        };
+        /** Summary */
+        Summary: {
+            /** Open By Severity */
+            open_by_severity: {
+                [key: string]: number;
+            };
+            /** Today */
+            today: number;
+            /** Last 7D */
+            last_7d: number;
+            /** Last 30D */
+            last_30d: number;
+            /** Incidents */
+            incidents: number;
+            /** Resolved */
+            resolved: number;
+            /** Mttr S */
+            mttr_s: number | null;
+            /** Mttd S */
+            mttd_s: number | null;
+            /** Recurring Rate */
+            recurring_rate: number | null;
         };
         /** TaskCard */
         TaskCard: {
@@ -3243,6 +3384,15 @@ export interface components {
             title: string;
             status: components["schemas"]["StatusBrief"];
         };
+        /** TaskStats */
+        TaskStats: {
+            /** By Status */
+            by_status: components["schemas"]["StatusCount"][];
+            /** Overdue Count */
+            overdue_count: number;
+            /** Overdue */
+            overdue: components["schemas"]["OverdueTask"][];
+        };
         /** TeamIn */
         TeamIn: {
             /** Name */
@@ -3342,6 +3492,22 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** TopPipeline */
+        TopPipeline: {
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Incidents */
+            incidents: number;
+            /** Mttr S */
+            mttr_s: number | null;
+        };
         /** TransitionIn */
         TransitionIn: {
             /**
@@ -3365,6 +3531,18 @@ export interface components {
             resolved_by_id?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /** TrendPoint */
+        TrendPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Incidents */
+            incidents: number;
+            /** Resolved */
+            resolved: number;
         };
         /** UploaderBrief */
         UploaderBrief: {
@@ -7115,6 +7293,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrefOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_dashboard_summary_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                pipeline_id?: string | null;
+                team_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trends_api_v1_dashboard_trends_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                pipeline_id?: string | null;
+                team_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    top_pipelines_api_v1_dashboard_top_pipelines_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                from?: string | null;
+                to?: string | null;
+                pipeline_id?: string | null;
+                team_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopPipeline"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    root_causes_api_v1_dashboard_root_causes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                from?: string | null;
+                to?: string | null;
+                pipeline_id?: string | null;
+                team_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RootCause"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    task_stats_api_v1_dashboard_tasks_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                pipeline_id?: string | null;
+                team_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskStats"];
                 };
             };
             /** @description Validation Error */
