@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
+import { useStages } from "@/lib/docs";
 import { SEVERITIES, SEVERITY_LABEL, localInputValue } from "@/lib/incidents";
 
 import { SimilarPanel, type Picked } from "./similar-panel";
@@ -28,6 +29,7 @@ const schema = z.object({
   affected_assets: z.string(),
   impact: z.string(),
   assignee_id: z.string(),
+  stage_id: z.string(),
   tags: z.string(),
 });
 type Values = z.infer<typeof schema>;
@@ -63,6 +65,7 @@ export function IncidentForm() {
     resolver: zodResolver(schema),
     defaultValues: {
       pipeline_id: params.get("pipeline_id") ?? "",
+      stage_id: "",
       title: params.get("title") ?? "",
       failed_at: localInputValue(),
       severity: (params.get("severity") as Values["severity"]) ?? "sev3",
@@ -87,6 +90,7 @@ export function IncidentForm() {
   };
   const sev = watch("severity");
   const pipelineId = watch("pipeline_id");
+  const stages = useStages(pipelineId || undefined);
   const errorText = watch("error_message");
   const titleText = watch("title");
 
@@ -108,6 +112,7 @@ export function IncidentForm() {
         affected_assets: list(v.affected_assets),
         impact: blank(v.impact),
         assignee_id: blank(v.assignee_id),
+        stage_id: blank(v.stage_id),
         tags: list(v.tags),
         recurrence_of: picked?.key ?? null,
         recurrence_score: picked?.score ?? null,
@@ -142,6 +147,14 @@ export function IncidentForm() {
           ))}
         </Select>
       </div>
+      {(stages.data?.length ?? 0) > 0 && (
+        <div className="md:col-span-2">
+          <Select label="Failed stage (optional)" {...register("stage_id")}>
+            <option value="">Not sure</option>
+            {stages.data?.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+          </Select>
+        </div>
+      )}
       <div className="md:col-span-2">
         <Textarea
           label="Error message"

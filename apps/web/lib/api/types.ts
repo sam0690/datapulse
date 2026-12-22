@@ -36,3 +36,8 @@ export type Shift = components["schemas"]["ShiftOut"];
 export type HandoverCard = components["schemas"]["HandoverCard"];
 export type Handover = components["schemas"]["HandoverOut"];
 export type HandoverItem = components["schemas"]["HandoverItemOut"];
+
+export type PipelineDoc = components["schemas"]["DocOut"];
+export type DocStage = components["schemas"]["StageOut"];
+export type DocAsset = components["schemas"]["AssetOut"];
+export type DocFlowIn = components["schemas"]["FlowIn"];

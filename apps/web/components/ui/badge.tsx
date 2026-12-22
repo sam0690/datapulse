@@ -6,6 +6,7 @@ const tone: Record<string, string> = {
   P3: "border-line text-muted",
   P4: "border-line text-muted",
   muted: "border-line text-muted",
+  ok: "border-ok text-ok",
 };
 
 /* State only: criticality and archive status. Never decoration. */

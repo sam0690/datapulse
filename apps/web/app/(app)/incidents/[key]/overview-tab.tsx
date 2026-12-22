@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import Link from "next/link";
+
 import { api } from "@/lib/api/client";
+import { useStages } from "@/lib/docs";
 import type { Incident } from "@/lib/api/types";
 import { SEVERITIES, SEVERITY_LABEL, formatDuration, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
@@ -64,6 +67,7 @@ export function OverviewTab({ inc, patch }: { inc: Incident; patch: (b: Record<s
             <dl className="grid gap-x-8 gap-y-3 md:grid-cols-[180px_1fr]">
               {(
                 [
+                  ["Failed stage", inc.stage && <Link className="link" href={`/pipelines/${inc.pipeline.slug}/doc`}>{inc.stage.name}, in the pipeline doc</Link>],
                   ["Environment", inc.environment],
                   ["Impact", inc.impact],
                   ["Run id", inc.run_id && <span className="font-mono">{inc.run_id}</span>],
@@ -107,6 +111,7 @@ function EditDetails({ inc, patch, onDone }: { inc: Incident; patch: (b: Record<
     title: inc.title,
     severity: inc.severity,
     assignee_id: inc.assignee?.id ?? "",
+    stage_id: inc.stage?.id ?? "",
     error_message: inc.error_message,
     impact: inc.impact ?? "",
     run_id: inc.run_id ?? "",
@@ -114,6 +119,7 @@ function EditDetails({ inc, patch, onDone }: { inc: Incident; patch: (b: Record<
     affected_assets: inc.affected_assets.join(", "),
     tags: inc.tags.join(", "),
   });
+  const stages = useStages(inc.pipeline.id);
   const [res, setRes] = React.useState<Result | null>(null);
   const [busy, setBusy] = React.useState(false);
   const err = (k: string) => (res && !res.ok ? res.fields[k] : undefined);
@@ -127,6 +133,7 @@ function EditDetails({ inc, patch, onDone }: { inc: Incident; patch: (b: Record<
       title: v.title,
       severity: v.severity,
       assignee_id: v.assignee_id || null,
+      stage_id: v.stage_id || null,
       error_message: v.error_message,
       impact: v.impact || null,
       run_id: v.run_id || null,
@@ -156,6 +163,12 @@ function EditDetails({ inc, patch, onDone }: { inc: Incident; patch: (b: Record<
           ))}
         </Select>
       </div>
+      {(stages.data?.length ?? 0) > 0 && (
+        <Select label="Failed stage" value={v.stage_id} onChange={set("stage_id")} error={err("stage_id")}>
+          <option value="">Not sure</option>
+          {stages.data?.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+        </Select>
+      )}
       <Textarea label="Error message" rows={4} className="font-mono text-sm" value={v.error_message} onChange={set("error_message")} error={err("error_message")} />
       <Textarea label="Impact" rows={3} value={v.impact} onChange={set("impact")} />
       <div className="grid gap-5 md:grid-cols-2">

@@ -72,6 +72,9 @@ export default function PipelineDetail() {
             {p.archived_at && <Badge tone="muted">Archived</Badge>}
           </p>
         </div>
+        <div className="flex gap-3">
+          <Button asChild variant="secondary"><Link href={`/pipelines/${p.slug}/doc`}>Flow doc</Link></Button>
+        </div>
         {hasRole(me.roles, "monitor") && (
           <div className="flex gap-3">
             {!p.archived_at && (

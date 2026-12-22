@@ -1151,6 +1151,199 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pipelines/{ref}/doc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Doc */
+        get: operations["get_doc_api_v1_pipelines__ref__doc_get"];
+        /** Put Doc */
+        put: operations["put_doc_api_v1_pipelines__ref__doc_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Flow */
+        put: operations["put_flow_api_v1_pipelines__ref__flow_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Dependencies */
+        put: operations["put_dependencies_api_v1_pipelines__ref__dependencies_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/doc/submit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Review */
+        post: operations["submit_review_api_v1_pipelines__ref__doc_submit_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/doc/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish */
+        post: operations["publish_api_v1_pipelines__ref__doc_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/doc/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions */
+        get: operations["versions_api_v1_pipelines__ref__doc_versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/doc/versions/{n}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Version */
+        get: operations["version_api_v1_pipelines__ref__doc_versions__n__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/doc/versions/{a}/diff/{b}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diff */
+        get: operations["diff_api_v1_pipelines__ref__doc_versions__a__diff__b__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/doc/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export
+         * @description Markdown, HTML or PDF of a published version; md and html also export the live draft.
+         *     PDF is rendered by the worker and cached per version (DOC-8): 202 until ready, then a signed URL.
+         */
+        get: operations["export_api_v1_pipelines__ref__doc_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assets */
+        get: operations["list_assets_api_v1_assets_get"];
+        put?: never;
+        /** Create Asset */
+        post: operations["create_asset_api_v1_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/lineage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Asset Lineage */
+        get: operations["asset_lineage_api_v1_assets__asset_id__lineage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -1193,6 +1386,73 @@ export interface components {
         AckIn: {
             /** Accepted Item Ids */
             accepted_item_ids?: string[] | null;
+        };
+        /** AssetBrief */
+        AssetBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** System */
+            system: string;
+            /** Name */
+            name: string;
+            /**
+             * Asset Type
+             * @enum {string}
+             */
+            asset_type: "table" | "view" | "file" | "topic" | "api" | "dashboard" | "model" | "other";
+            /** Contains Pii */
+            contains_pii: boolean;
+        };
+        /** AssetIn */
+        AssetIn: {
+            /** System */
+            system: string;
+            /** Name */
+            name: string;
+            /**
+             * Asset Type
+             * @enum {string}
+             */
+            asset_type: "table" | "view" | "file" | "topic" | "api" | "dashboard" | "model" | "other";
+            /** Description */
+            description?: string | null;
+            /** Owner Team Id */
+            owner_team_id?: string | null;
+            /**
+             * Contains Pii
+             * @default false
+             */
+            contains_pii?: boolean;
+            /** Schema Url */
+            schema_url?: string | null;
+        };
+        /** AssetOut */
+        AssetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** System */
+            system: string;
+            /** Name */
+            name: string;
+            /**
+             * Asset Type
+             * @enum {string}
+             */
+            asset_type: "table" | "view" | "file" | "topic" | "api" | "dashboard" | "model" | "other";
+            /** Contains Pii */
+            contains_pii: boolean;
+            /** Description */
+            description: string | null;
+            /** Owner Team Id */
+            owner_team_id: string | null;
+            /** Schema Url */
+            schema_url: string | null;
         };
         /** AssigneeOut */
         AssigneeOut: {
@@ -1363,6 +1623,150 @@ export interface components {
              */
             attachment_id: string;
         };
+        /** DepIn */
+        DepIn: {
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+            /**
+             * Dependency Type
+             * @default data
+             * @enum {string}
+             */
+            dependency_type?: "data" | "schedule" | "sensor";
+        };
+        /** DepOut */
+        DepOut: {
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Dependency Type
+             * @enum {string}
+             */
+            dependency_type: "data" | "schedule" | "sensor";
+        };
+        /** DepsIn */
+        DepsIn: {
+            /**
+             * Upstream
+             * @default []
+             */
+            upstream?: components["schemas"]["DepIn"][];
+            /**
+             * Downstream
+             * @default []
+             */
+            downstream?: components["schemas"]["DepIn"][];
+        };
+        /** DiffOut */
+        DiffOut: {
+            /** From Version */
+            from_version: number;
+            /** To Version */
+            to_version: number;
+            /** Diff */
+            diff: string;
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+        };
+        /** DocOut */
+        DocOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+            /** Pipeline Slug */
+            pipeline_slug: string;
+            /** Pipeline Name */
+            pipeline_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "in_review" | "published";
+            /** Version */
+            version: number;
+            /** Current Version */
+            current_version: number;
+            /** Purpose */
+            purpose: string | null;
+            /** Business Owner */
+            business_owner: string | null;
+            /** Sla Ready By */
+            sla_ready_by: string | null;
+            /** Sla Timezone */
+            sla_timezone: string | null;
+            /** Consumers */
+            consumers: string | null;
+            /** Monitoring Notes */
+            monitoring_notes: string | null;
+            /** Escalation */
+            escalation: string | null;
+            /** Secrets Used */
+            secrets_used: string | null;
+            /** Extra Sections */
+            extra_sections: components["schemas"]["ExtraSection"][];
+            /** Review Interval Days */
+            review_interval_days: number;
+            /** Last Reviewed At */
+            last_reviewed_at: string | null;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Stages */
+            stages: components["schemas"]["StageOut"][];
+            /** Edges */
+            edges: components["schemas"]["EdgeOut"][];
+            /** Upstream */
+            upstream: components["schemas"]["DepOut"][];
+            /** Downstream */
+            downstream: components["schemas"]["DepOut"][];
+            /** Stage Failures */
+            stage_failures: {
+                [key: string]: number;
+            };
+            /** Rendered Md */
+            rendered_md: string;
+        };
+        /** DocPatch */
+        DocPatch: {
+            /** Purpose */
+            purpose?: string | null;
+            /** Business Owner */
+            business_owner?: string | null;
+            /** Sla Ready By */
+            sla_ready_by?: string | null;
+            /** Sla Timezone */
+            sla_timezone?: string | null;
+            /** Consumers */
+            consumers?: string | null;
+            /** Monitoring Notes */
+            monitoring_notes?: string | null;
+            /** Escalation */
+            escalation?: string | null;
+            /** Secrets Used */
+            secrets_used?: string | null;
+            /** Extra Sections */
+            extra_sections?: components["schemas"]["ExtraSection"][] | null;
+            /** Review Interval Days */
+            review_interval_days?: number | null;
+        };
         /** DownloadOut */
         DownloadOut: {
             /** Url */
@@ -1377,6 +1781,26 @@ export interface components {
              * Format: uuid
              */
             shift_instance_id: string;
+        };
+        /** EdgeIn */
+        EdgeIn: {
+            /** From */
+            from: string;
+            /** To */
+            to: string;
+        };
+        /** EdgeOut */
+        EdgeOut: {
+            /**
+             * From Stage Id
+             * Format: uuid
+             */
+            from_stage_id: string;
+            /**
+             * To Stage Id
+             * Format: uuid
+             */
+            to_stage_id: string;
         };
         /** EventOut */
         EventOut: {
@@ -1395,6 +1819,16 @@ export interface components {
              */
             created_at: string;
         };
+        /** ExtraSection */
+        ExtraSection: {
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body?: string;
+        };
         /** FamilyOut */
         FamilyOut: {
             root: components["schemas"]["IncidentBrief"];
@@ -1402,6 +1836,16 @@ export interface components {
             members: components["schemas"]["IncidentBrief"][];
             /** Count */
             count: number;
+        };
+        /** FlowIn */
+        FlowIn: {
+            /** Stages */
+            stages: components["schemas"]["StageIn"][];
+            /**
+             * Edges
+             * @default []
+             */
+            edges?: components["schemas"]["EdgeIn"][];
         };
         /** FollowUpIn */
         FollowUpIn: {
@@ -1558,7 +2002,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "incident" | "task" | "pipeline";
+            kind: "incident" | "task" | "pipeline" | "pipeline_doc";
             /** Ref */
             ref: string;
             /** Title */
@@ -1657,6 +2101,8 @@ export interface components {
             tags?: string[];
             /** Assignee Id */
             assignee_id?: string | null;
+            /** Stage Id */
+            stage_id?: string | null;
             /** Recurrence Of */
             recurrence_of?: string | null;
             /** Recurrence Score */
@@ -1733,6 +2179,7 @@ export interface components {
             /** Source */
             source: string;
             pipeline: components["schemas"]["app__modules__incidents__schemas__PipelineBrief"];
+            stage?: components["schemas"]["StageBrief"] | null;
             /**
              * Failed At
              * Format: date-time
@@ -1842,6 +2289,8 @@ export interface components {
             tags?: string[] | null;
             /** Assignee Id */
             assignee_id?: string | null;
+            /** Stage Id */
+            stage_id?: string | null;
             /** Cause Category Id */
             cause_category_id?: number | null;
             /** Root Cause */
@@ -1916,6 +2365,14 @@ export interface components {
             note?: string | null;
             /** Reassign */
             reassign?: boolean | null;
+        };
+        /** LineageOut */
+        LineageOut: {
+            asset: components["schemas"]["AssetOut"];
+            /** Produced By */
+            produced_by: components["schemas"]["PipelineStageRef"][];
+            /** Consumed By */
+            consumed_by: components["schemas"]["PipelineStageRef"][];
         };
         /** LinkOut */
         LinkOut: {
@@ -2096,6 +2553,25 @@ export interface components {
             /** Tags */
             tags?: string[] | null;
         };
+        /** PipelineStageRef */
+        PipelineStageRef: {
+            /**
+             * Pipeline Id
+             * Format: uuid
+             */
+            pipeline_id: string;
+            /** Pipeline Slug */
+            pipeline_slug: string;
+            /** Pipeline Name */
+            pipeline_name: string;
+            /**
+             * Stage Id
+             * Format: uuid
+             */
+            stage_id: string;
+            /** Stage Name */
+            stage_name: string;
+        };
         /** PipelineStats */
         PipelineStats: {
             /** Health */
@@ -2158,6 +2634,27 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /** PublishIn */
+        PublishIn: {
+            /** Change Summary */
+            change_summary: string;
+        };
+        /** QualityCheck */
+        QualityCheck: {
+            /** Name */
+            name: string;
+            /**
+             * Rule
+             * @default
+             */
+            rule?: string;
+            /**
+             * Severity
+             * @default warn
+             * @enum {string}
+             */
+            severity?: "info" | "warn" | "critical";
+        };
         /** RecentIncident */
         RecentIncident: {
             /** Key */
@@ -2197,6 +2694,8 @@ export interface components {
             tasks: components["schemas"]["Hit"][];
             /** Pipelines */
             pipelines: components["schemas"]["Hit"][];
+            /** Docs */
+            docs: components["schemas"]["Hit"][];
         };
         /** ShiftBrief */
         ShiftBrief: {
@@ -2303,6 +2802,107 @@ export interface components {
             fix_type: string | null;
             /** Cause Category */
             cause_category: string | null;
+        };
+        /** StageBrief */
+        StageBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** StageIn */
+        StageIn: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Stage Type
+             * @default custom
+             * @enum {string}
+             */
+            stage_type?: "extract" | "validate" | "transform" | "load" | "publish" | "quality_check" | "notify" | "custom";
+            /** Description */
+            description?: string | null;
+            /** Technology */
+            technology?: string | null;
+            /** Orchestrator Task Id */
+            orchestrator_task_id?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Expected Runtime S */
+            expected_runtime_s?: number | null;
+            /** Retry Policy */
+            retry_policy?: string | null;
+            /** Failure Handling */
+            failure_handling?: string | null;
+            /**
+             * Quality Checks
+             * @default []
+             */
+            quality_checks?: components["schemas"]["QualityCheck"][];
+            /** Runbook */
+            runbook?: string | null;
+            /**
+             * Input Asset Ids
+             * @default []
+             */
+            input_asset_ids?: string[];
+            /**
+             * Output Asset Ids
+             * @default []
+             */
+            output_asset_ids?: string[];
+            /** Canvas X */
+            canvas_x?: number | null;
+            /** Canvas Y */
+            canvas_y?: number | null;
+        };
+        /** StageOut */
+        StageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Stage Type
+             * @enum {string}
+             */
+            stage_type: "extract" | "validate" | "transform" | "load" | "publish" | "quality_check" | "notify" | "custom";
+            /** Position */
+            position: number;
+            /** Description */
+            description: string | null;
+            /** Technology */
+            technology: string | null;
+            /** Orchestrator Task Id */
+            orchestrator_task_id: string | null;
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /** Expected Runtime S */
+            expected_runtime_s: number | null;
+            /** Retry Policy */
+            retry_policy: string | null;
+            /** Failure Handling */
+            failure_handling: string | null;
+            /** Quality Checks */
+            quality_checks: components["schemas"]["QualityCheck"][];
+            /** Runbook */
+            runbook: string | null;
+            /** Inputs */
+            inputs: components["schemas"]["AssetBrief"][];
+            /** Outputs */
+            outputs: components["schemas"]["AssetBrief"][];
+            /** Canvas X */
+            canvas_x: number | null;
+            /** Canvas Y */
+            canvas_y: number | null;
         };
         /** StatusBrief */
         StatusBrief: {
@@ -2706,6 +3306,40 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VersionBrief */
+        VersionBrief: {
+            /** Version No */
+            version_no: number;
+            /** Change Summary */
+            change_summary: string | null;
+            /** Published By */
+            published_by: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /** Version No */
+            version_no: number;
+            /** Change Summary */
+            change_summary: string | null;
+            /** Published By */
+            published_by: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Rendered Md */
+            rendered_md: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
         };
         /** CommentIn */
         app__modules__handovers__schemas__CommentIn: {
@@ -5247,7 +5881,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                types?: ("incident" | "task" | "pipeline")[] | null;
+                types?: ("incident" | "task" | "pipeline" | "pipeline_doc")[] | null;
             };
             header?: never;
             path?: never;
@@ -5763,6 +6397,469 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_doc_api_v1_pipelines__ref__doc_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_doc_api_v1_pipelines__ref__doc_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_flow_api_v1_pipelines__ref__flow_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlowIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_dependencies_api_v1_pipelines__ref__dependencies_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_review_api_v1_pipelines__ref__doc_submit_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_pipelines__ref__doc_publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versions_api_v1_pipelines__ref__doc_versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionBrief"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    version_api_v1_pipelines__ref__doc_versions__n__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+                n: number;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diff_api_v1_pipelines__ref__doc_versions__a__diff__b__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+                a: number;
+                b: number;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_api_v1_pipelines__ref__doc_export_get: {
+        parameters: {
+            query?: {
+                format?: "md" | "html" | "pdf";
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description PDF is being rendered; ask again in a few seconds */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assets_api_v1_assets_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_asset_api_v1_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    asset_lineage_api_v1_assets__asset_id__lineage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineageOut"];
                 };
             };
             /** @description Validation Error */
