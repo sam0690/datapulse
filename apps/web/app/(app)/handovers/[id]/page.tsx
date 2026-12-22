@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 
+import { HandoverStatus } from "@/components/handovers/status";
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +15,6 @@ import { hasRole } from "@/lib/roles";
 import { dayKey, dayLabel, hm } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
 
-import { HandoverStatus } from "../page";
 
 type Edit = { summary: string; risks: string; items: Record<string, { note: string; reassign: boolean }> };
 const draftOf = (h: Handover): Edit => ({

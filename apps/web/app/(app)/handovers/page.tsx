@@ -5,20 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { HandoverStatus } from "@/components/handovers/status";
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { api } from "@/lib/api/client";
-import type { HandoverCard } from "@/lib/api/types";
 import { useDebounced } from "@/lib/hooks";
 import { hasRole } from "@/lib/roles";
-import { HANDOVER_STATUS, HANDOVER_TONE, dayKey, dayLabel } from "@/lib/shifts";
-import { cn } from "@/lib/utils";
-
-export function HandoverStatus({ status }: { status: HandoverCard["status"] }) {
-  return <span className={cn("inline-flex h-6 items-center rounded-sm border px-2 text-[13px] font-medium", HANDOVER_TONE[status])}>{HANDOVER_STATUS[status]}</span>;
-}
+import { HANDOVER_STATUS, dayKey, dayLabel } from "@/lib/shifts";
 
 /* SHF-9: history by text, shift, status and person, plus the two things a person on shift needs first:
    handovers waiting for them, and a button to write their own. */
