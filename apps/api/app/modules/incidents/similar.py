@@ -72,11 +72,11 @@ async def find_similar(s: AsyncSession, body: SimilarIn) -> list[SimilarOut]:
     ).mappings().all()  # fmt: skip
     out = []
     for r in rows:
-        pct = round(float(r["trgm"]) * 100)
+        pct = round(float(r["trgm"] or 0) * 100)  # NULL when the row has no normalised error
         out.append(
             SimilarOut(
                 key=r["key"], title=r["title"], status=r["status"], severity=r["severity"],
-                pipeline_name=r["pipeline_name"], failed_at=r["failed_at"], score=round(float(r["score"]), 3),
+                pipeline_name=r["pipeline_name"], failed_at=r["failed_at"], score=round(float(r["score"] or 0), 3),
                 exact_match=bool(r["exact"]), same_pipeline=bool(r["same_pipeline"]), error_match_pct=pct,
                 reason=_reason(bool(r["exact"]), bool(r["same_pipeline"]), pct, bool(r["resolution"])),
                 root_cause=r["root_cause"], resolution=r["resolution"], fix_type=r["fix_type"], cause_category=r["cause"],
