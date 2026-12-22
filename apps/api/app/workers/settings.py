@@ -9,6 +9,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.logging import setup_logging
+from app.workers import attachments as _attachments  # noqa: F401  (registers outbox handler)
 from app.workers.outbox_relay import relay_batch
 
 log = structlog.get_logger()

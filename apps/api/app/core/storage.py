@@ -57,6 +57,23 @@ class StorageService:
             raise
         return {"size": r["ContentLength"], "content_type": r.get("ContentType")}
 
+    async def get_bytes(
+        self, bucket: str, key: str, first: int | None = None, last: int | None = None
+    ) -> bytes:
+        kw: dict[str, Any] = {"Bucket": bucket, "Key": key}
+        if first is not None:
+            kw["Range"] = f"bytes={first}-{last if last is not None else ''}"
+
+        def _get() -> bytes:
+            return bytes(self._client.get_object(**kw)["Body"].read())
+
+        return await asyncio.to_thread(_get)
+
+    async def put_bytes(self, bucket: str, key: str, data: bytes, content_type: str) -> None:
+        await asyncio.to_thread(
+            self._client.put_object, Bucket=bucket, Key=key, Body=data, ContentType=content_type
+        )
+
     async def delete(self, bucket: str, key: str) -> None:
         await asyncio.to_thread(self._client.delete_object, Bucket=bucket, Key=key)
 

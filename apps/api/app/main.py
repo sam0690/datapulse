@@ -12,6 +12,7 @@ from app.core.logging import setup_logging
 from app.core.middleware import install_middleware
 from app.core.redis import redis_client
 from app.core.storage import get_storage
+from app.modules.attachments.router import router as attachments_router
 from app.modules.auth.router import router as auth_router
 from app.modules.incidents.router import router as incidents_router
 from app.modules.pipelines.router import router as pipelines_router
@@ -43,6 +44,7 @@ api.include_router(users_router)
 api.include_router(teams_router)
 api.include_router(pipelines_router)
 api.include_router(incidents_router)
+api.include_router(attachments_router)
 
 
 app.include_router(api)

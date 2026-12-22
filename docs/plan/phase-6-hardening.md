@@ -5,3 +5,4 @@
 - [ ] Prod Dockerfiles, compose.prod, Caddyfile
 - [ ] Runbooks, backup drill
 - [ ] Post-MVP bucket: pick items
+- [ ] Attachments: ClamAV scan in the worker (`infected` status is reserved) and nightly job that deletes uploads never completed (older than 24 h)
