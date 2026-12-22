@@ -217,7 +217,7 @@ async def main() -> None:
             detected = failed + timedelta(minutes=rng.randrange(3, 40))
             inc = await service.create(
                 s, IncidentCreate(pipeline_id=p.id, title=f"{p.name}: {err[:70]}", failed_at=failed,
-                                  detected_at=detected, severity=sev, error_message=err,  # type: ignore[arg-type]
+                                  detected_at=detected, severity=sev, error_message=err,
                                   tags=["seed"], assignee_id=actor.id), actor)  # fmt: skip
             prior = first_of.get((k, pi))
             if prior is not None:
@@ -239,7 +239,7 @@ async def main() -> None:
                 await service.transition(s, inc, TransitionIn(to_status="investigating"), actor)
                 await service.transition(s, inc, TransitionIn(
                     to_status="resolved", cause_category_id=causes[cause], root_cause=root, resolution=fix,
-                    fix_type=fix_type, resolved_by_id=actor.id,  # type: ignore[arg-type]
+                    fix_type=fix_type, resolved_by_id=actor.id,
                     failure_reason=err.split(" (")[0][:120]), actor)  # fmt: skip
                 resolved = detected + timedelta(minutes=rng.randrange(20, 600))
                 closed = (
@@ -316,7 +316,7 @@ async def seed_tasks(s: AsyncSession, users: dict[str, User], rng: random.Random
         t = await tasks_svc.create_task(
             s,
             TaskCreate(
-                title=title, type=typ, priority=prio, assignee_id=actors[(i + 1) % len(actors)].id,  # type: ignore[arg-type]
+                title=title, type=typ, priority=prio, assignee_id=actors[(i + 1) % len(actors)].id,
                 due_date=today + timedelta(days=due) if due is not None else None,
                 incident_keys=[linked.key] if linked else [], pipeline_id=linked.pipeline_id if linked else None,
             ),
