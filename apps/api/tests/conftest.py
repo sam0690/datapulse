@@ -42,6 +42,7 @@ async def client() -> AsyncIterator[AsyncClient]:
 
 class UserFactory:
     password = "correct horse battery"
+    _hash = hash_password(password)  # hash once; argon2 is deliberately slow
 
     async def __call__(self, *roles: str, active: bool = True) -> User:
         async with SessionLocal() as s, s.begin():
@@ -49,7 +50,7 @@ class UserFactory:
                 id=uuid.uuid4(),
                 email=f"{uuid.uuid4().hex[:8]}@example.com",
                 full_name="Test User",
-                password_hash=hash_password(self.password),
+                password_hash=self._hash,
                 is_active=active,
             )
             s.add(u)

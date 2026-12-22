@@ -1,0 +1,112 @@
+import secrets
+import uuid
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.rbac import AdminUser, require_role
+from app.core.security import hash_password
+from app.modules.auth.deps import CurrentUser, Session
+from app.modules.users.models import RefreshToken, Role, User, UserRole
+from app.modules.users.schemas import InviteIn, InviteOut, RolesIn, UserOut, UserPatch
+
+router = APIRouter(prefix="/users", tags=["users"])
+Admin = Depends(require_role("admin"))
+
+
+async def _out(s: AsyncSession, u: User) -> UserOut:
+    names = (
+        await s.scalars(
+            select(Role.name)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(UserRole.user_id == u.id)
+        )
+    ).all()
+    return UserOut(
+        id=u.id, email=u.email, full_name=u.full_name, timezone=u.timezone,
+        is_active=u.is_active, roles=sorted(names),
+    )  # fmt: skip
+
+
+async def _set_roles(s: AsyncSession, user_id: uuid.UUID, names: Sequence[str]) -> None:
+    await s.execute(delete(UserRole).where(UserRole.user_id == user_id))
+    ids = (await s.scalars(select(Role.id).where(Role.name.in_(set(names))))).all()
+    s.add_all(UserRole(user_id=user_id, role_id=i) for i in ids)
+
+
+async def _get(s: AsyncSession, user_id: uuid.UUID) -> User:
+    u = await s.get(User, user_id)
+    if u is None:
+        raise HTTPException(404, "User not found")
+    return u
+
+
+@router.get("", response_model=list[UserOut])
+async def list_users(
+    s: Session, _: CurrentUser, limit: int = Query(50, le=200), offset: int = 0
+) -> list[UserOut]:
+    # ponytail: offset paging; a team has tens of users. Switch to cursor if that changes.
+    rows = await s.scalars(
+        select(User).order_by(User.full_name, User.id).limit(limit).offset(offset)
+    )
+    return [await _out(s, u) for u in rows]
+
+
+@router.get("/{user_id}", response_model=UserOut)
+async def get_user(user_id: uuid.UUID, s: Session, _: CurrentUser) -> UserOut:
+    return await _out(s, await _get(s, user_id))
+
+
+@router.post("/invite", response_model=InviteOut, status_code=201, dependencies=[Admin])
+async def invite(body: InviteIn, s: Session) -> InviteOut:
+    password = secrets.token_urlsafe(12)
+    u = User(
+        id=uuid.uuid4(), email=body.email, full_name=body.full_name,
+        password_hash=hash_password(password),
+    )  # fmt: skip
+    s.add(u)
+    try:
+        await s.flush()
+    except IntegrityError:
+        raise HTTPException(409, "Email already registered") from None
+    await _set_roles(s, u.id, body.roles)
+    await s.commit()
+    return InviteOut(**(await _out(s, u)).model_dump(), temporary_password=password)
+
+
+@router.patch("/{user_id}", response_model=UserOut)
+async def patch_user(user_id: uuid.UUID, body: UserPatch, s: Session, me: AdminUser) -> UserOut:
+    u = await _get(s, user_id)
+    data = body.model_dump(exclude_unset=True)
+    if "timezone" in data:
+        try:
+            ZoneInfo(data["timezone"])
+        except (ZoneInfoNotFoundError, ValueError, TypeError):
+            raise HTTPException(422, "Unknown IANA timezone") from None
+    if data.get("is_active") is False:
+        if u.id == me.id:
+            raise HTTPException(409, "You cannot deactivate yourself")
+        await s.execute(
+            update(RefreshToken)
+            .where(RefreshToken.user_id == u.id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=datetime.now(UTC))
+        )
+    for k, v in data.items():
+        setattr(u, k, v)
+    await s.commit()
+    return await _out(s, u)
+
+
+@router.put("/{user_id}/roles", response_model=UserOut)
+async def put_roles(user_id: uuid.UUID, body: RolesIn, s: Session, me: AdminUser) -> UserOut:
+    u = await _get(s, user_id)
+    if u.id == me.id and "admin" not in body.roles:
+        raise HTTPException(409, "You cannot remove your own admin role")
+    await _set_roles(s, u.id, body.roles)
+    await s.commit()
+    return await _out(s, u)
