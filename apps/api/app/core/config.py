@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://datapulse:datapulse@localhost:5433/datapulse"
     redis_url: str = "redis://localhost:6379/0"
     log_level: str = "INFO"
+    environment: str = "development"  # "production" turns on the startup checks below
 
     # Similar-incident ranking weights (PRD §9.2). Tune from incident_links.similarity_score.
     similar_w_exact: float = 0.5
@@ -32,6 +33,20 @@ class Settings(BaseSettings):
     access_ttl_minutes: int = 15
     refresh_ttl_days: int = 7
     cookie_secure: bool = False  # true behind TLS (prod)
+
+
+def check_production(cfg: "Settings") -> None:
+    """Refuse to start in production with a dev secret or cookies that travel over plain HTTP."""
+    if cfg.environment != "production":
+        return
+    if cfg.jwt_secret.startswith("dev-only") or len(cfg.jwt_secret) < 32:
+        raise RuntimeError(
+            "JWT_SECRET must be set to a random value of 32+ characters in production"
+        )
+    if not cfg.cookie_secure:
+        raise RuntimeError("COOKIE_SECURE must be true in production")
+    if cfg.storage_access_key_id == "minioadmin":
+        raise RuntimeError("STORAGE_ACCESS_KEY_ID still has the dev default")
 
 
 @lru_cache

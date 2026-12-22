@@ -5,7 +5,7 @@ import structlog
 from fastapi import APIRouter, FastAPI, Response
 from sqlalchemy import text
 
-from app.core.config import get_settings
+from app.core.config import check_production, get_settings
 from app.core.db import engine
 from app.core.errors import install_error_handlers
 from app.core.logging import setup_logging
@@ -31,6 +31,7 @@ from app.modules.users.router import router as users_router
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    check_production(get_settings())
     setup_logging(get_settings().log_level)
     try:  # dev convenience; prod buckets are provisioned by hand (§13.9)
         await get_storage().ensure_buckets()

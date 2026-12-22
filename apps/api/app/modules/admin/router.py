@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Path, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 
@@ -48,7 +48,9 @@ async def audit_log(
     entity_id: uuid.UUID | None = None,
     from_: Annotated[datetime | None, Query(alias="from")] = None,
     to: datetime | None = None,
-    before: Annotated[int | None, Query(description="id of the last row seen")] = None,
+    before: Annotated[
+        int | None, Query(ge=1, le=2**62, description="id of the last row seen")
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> AuditPage:
     where = ["true"]
@@ -147,7 +149,11 @@ async def create_cause(
 
 @router.patch("/cause-categories/{cause_id}", response_model=list[CauseAdminOut])
 async def patch_cause(
-    cause_id: int, body: CausePatch, s: Session, user: AdminUser, request: Request
+    cause_id: Annotated[int, Path(ge=1, le=32767)],
+    body: CausePatch,
+    s: Session,
+    user: AdminUser,
+    request: Request,
 ) -> list[CauseAdminOut]:
     """Rename or retire. Retired categories leave the pick list; old incidents keep theirs."""
     c = await s.get(CauseCategory, cause_id)

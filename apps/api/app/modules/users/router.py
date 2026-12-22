@@ -49,7 +49,10 @@ async def _get(s: AsyncSession, user_id: uuid.UUID) -> User:
 
 @router.get("", response_model=list[UserOut])
 async def list_users(
-    s: Session, _: CurrentUser, limit: int = Query(50, le=200), offset: int = 0
+    s: Session,
+    _: CurrentUser,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0, le=100_000),
 ) -> list[UserOut]:
     # ponytail: offset paging; a team has tens of users. Switch to cursor if that changes.
     rows = await s.scalars(
@@ -87,7 +90,7 @@ async def patch_user(
     user_id: uuid.UUID, body: UserPatch, s: Session, request: Request, me: AdminUser
 ) -> UserOut:
     u = await _get(s, user_id)
-    data = body.model_dump(exclude_unset=True)
+    data = body.model_dump(exclude_unset=True, exclude_none=True)  # none of these can be cleared
     if "timezone" in data:
         try:
             ZoneInfo(data["timezone"])
