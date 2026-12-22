@@ -1,0 +1,142 @@
+# {{ m.pipeline.name }}
+
+{% if m.doc.needs_review %}> **Needs review.** Last reviewed {{ m.doc.last_reviewed_at or "never" }}; review every {{ m.doc.review_interval_days }} days.
+
+{% endif -%}
+## 1. Overview
+
+{{ m.doc.purpose or "_No purpose written yet._" }}
+
+| | |
+|---|---|
+| Business owner | {{ m.doc.business_owner or "–" }} |
+| Technical owner | {{ m.pipeline.technical_owner or "–" }} |
+| Team | {{ m.pipeline.team or "–" }} |
+| Criticality | {{ m.pipeline.criticality }} |
+| SLA (data ready by) | {% if m.doc.sla_ready_by %}{{ m.doc.sla_ready_by }} {{ m.doc.sla_timezone or "" }}{% else %}–{% endif %} |
+| Schedule | {{ m.pipeline.schedule or "–" }} |
+| Orchestrator | {{ m.pipeline.orchestrator or "–" }} |
+| Source → target | {{ m.pipeline.source_system or "–" }} → {{ m.pipeline.target_system or "–" }} |
+
+## 2. Flow diagram
+
+```mermaid
+{{ m.mermaid }}
+```
+
+## 3. Sources
+
+{% for a in m.sources -%}
+- **{{ a.name }}** ({{ a.system }}, {{ a.asset_type }}{% if a.contains_pii %}, contains PII{% endif %})
+
+{% else -%}
+_No input assets registered._
+
+{% endfor %}
+## 4. Stage-by-stage walkthrough
+
+{% for st in m.stages -%}
+### 4.{{ loop.index }} {{ st.name }}
+
+_{{ st.stage_type }}{% if st.technology %} · {{ st.technology }}{% endif %}{% if st.orchestrator_task_id %} · task `{{ st.orchestrator_task_id }}`{% endif %}_
+
+{{ st.description or "_No description yet._" }}
+
+- **Inputs:** {{ st.inputs | map(attribute="name") | join(", ") or "–" }}
+- **Outputs:** {{ st.outputs | map(attribute="name") | join(", ") or "–" }}
+- **Expected runtime:** {{ st.runtime or "–" }}
+- **Retries:** {{ st.retry_policy or "–" }}
+- **On failure:** {{ st.failure_handling or "–" }}
+- **Owner:** {{ st.owner or "–" }}
+{% if st.quality_checks %}- **Quality checks:**
+{% for q in st.quality_checks %}  - {{ q.name }}{% if q.rule %}: `{{ q.rule }}`{% endif %} ({{ q.severity }})
+{% endfor %}{% endif %}
+{% else -%}
+_No stages defined yet._
+
+{% endfor %}
+## 5. Targets and consumers
+
+{% for a in m.targets -%}
+- **{{ a.name }}** ({{ a.system }}, {{ a.asset_type }})
+
+{% else -%}
+_No output assets registered._
+
+{% endfor %}
+{% if m.doc.consumers %}**Consumers:** {{ m.doc.consumers }}
+
+{% endif %}
+## 6. Dependencies
+
+- **Upstream pipelines:** {% for d in m.upstream %}{{ d.name }} ({{ d.dependency_type }}){{ ", " if not loop.last }}{% else %}none{% endfor %}
+
+- **Downstream pipelines:** {% for d in m.downstream %}{{ d.name }} ({{ d.dependency_type }}){{ ", " if not loop.last }}{% else %}none{% endfor %}
+
+- **Secrets and credentials used (names only):** {{ m.doc.secrets_used or "–" }}
+
+## 7. Data quality and monitoring
+
+{{ m.doc.monitoring_notes or "_No monitoring notes yet._" }}
+
+## 8. Failure history
+
+{% if m.failures.total == 0 -%}
+No incidents in the last {{ m.failures.window_days }} days.
+{% else -%}
+{{ m.failures.total }} incidents in the last {{ m.failures.window_days }} days.
+
+{% if m.failures.by_stage %}**By stage:** {% for r in m.failures.by_stage %}{{ r.stage }} ({{ r.count }}){{ ", " if not loop.last }}{% endfor %}
+
+{% endif -%}
+{% if m.failures.by_cause %}**By cause:** {% for r in m.failures.by_cause %}{{ r.cause }} ({{ r.count }}){{ ", " if not loop.last }}{% endfor %}
+
+{% endif -%}
+**Last {{ m.failures.last | length }}:**
+
+{% for i in m.failures.last -%}
+- {{ i.key }} · {{ i.severity }} · {{ i.title }}{% if i.stage %} (stage {{ i.stage }}){% endif %}{% if i.root_cause %} — cause: {{ i.root_cause }}{% endif %}{% if i.resolution %} — fix: {{ i.resolution }}{% endif %}
+
+{% endfor -%}
+{% if m.failures.families %}
+**Recurring families:** {% for f in m.failures.families %}{{ f.key }} “{{ f.title }}” ×{{ f.count }}{{ ", " if not loop.last }}{% endfor %}
+
+{% endif -%}
+{% endif %}
+## 9. Runbook
+
+{% for r in m.runbook -%}
+- **{{ r.title }}** (seen {{ r.count }}×, last {{ r.last_key }}): {{ r.fix }}{% if r.fix_type %} _({{ r.fix_type }})_{% endif %}
+
+{% endfor -%}
+{% for st in m.stages if st.runbook -%}
+### {{ st.name }}
+
+{{ st.runbook }}
+
+{% endfor -%}
+{% if not m.runbook and not m.stages | selectattr("runbook") | list %}_No known failure modes recorded yet._
+
+{% endif -%}
+{% for x in m.doc.extra_sections -%}
+### {{ x.title }}
+
+{{ x.body }}
+
+{% endfor -%}
+**Escalation:** {{ m.doc.escalation or "–" }}
+
+## 10. Open work
+
+{% for t in m.open_tasks -%}
+- {{ t.key }} · {{ t.status }} · {{ t.title }}
+{% else -%}
+No open tasks linked to this pipeline.
+{% endfor %}
+## 11. Change log
+
+{% for c in m.changelog -%}
+- **v{{ c.version }}** — {{ c.at }} — {{ c.by }}: {{ c.summary or "–" }}
+{% else -%}
+Not published yet.
+{% endfor %}

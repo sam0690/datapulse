@@ -9,10 +9,10 @@ from app.core.errors import ProblemError
 from app.core.outbox import emit
 from app.modules.handovers.models import Handover, HandoverComment, HandoverItem
 from app.modules.handovers.schemas import (
-    HandoverCommentOut,
     HandoverCard,
-    HandoverOut,
+    HandoverCommentOut,
     HandoverItemOut,
+    HandoverOut,
     ShiftBrief,
     UserBrief,
 )

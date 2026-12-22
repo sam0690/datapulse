@@ -45,6 +45,9 @@ class Incident(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     key: Mapped[str] = mapped_column(Text, unique=True)
     pipeline_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pipelines.id"))
+    stage_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("pipeline_stages.id", ondelete="SET NULL")
+    )
     title: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(STATUS, server_default="open")
     severity: Mapped[str] = mapped_column(SEVERITY)
