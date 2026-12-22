@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /*
- * Design deal (design-taste-frontend, software kind): palette "white-link-blue", type "chivo"
- * (Chivo + Chivo Mono), radius "sharp". Interface stays 90-95% neutral; one accent drives
+ * Design deal (design-taste-frontend, software kind): palette "white-link-blue", type "instrument"
+ * (Instrument Sans + DM Mono), radius "sharp". Interface stays 90-95% neutral; one accent drives
  * buttons, links and focus. Status colours exist only to show state (severity, health).
  */
 :root {
@@ -50,8 +50,8 @@
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
-  --font-sans: var(--font-chivo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-chivo-mono), ui-monospace, monospace;
+  --font-sans: var(--font-sans-face), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
 }
 
 * {
@@ -74,7 +74,7 @@ h1,
 h2,
 h3 {
   font-weight: 500;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.036em;
   line-height: 1.1;
   margin: 0;
 }

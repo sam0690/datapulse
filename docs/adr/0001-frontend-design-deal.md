@@ -5,7 +5,7 @@ Status: accepted · 2026-12-22
 Dealt with the `design-taste-frontend` skill for a software product (data pipeline monitoring):
 
 - Palette `white-link-blue`: ground `#fff`, surface `#f4f4f4`, ink `#111`, one accent `#1a4be0` for primary button, links and focus.
-- Type `chivo`: Chivo + Chivo Mono (mono for keys, errors, logs). Headlines 500, tracking -3%.
+- Type `instrument`: Instrument Sans + DM Mono (mono for keys, errors, logs). Headlines 500, tracking -3.6%. Replaced the first deal, `chivo`, at the owner's request.
 - Radius `sharp` (4/6/8), chosen for developer and data tools.
 - Light grade only for now. A dark grade is allowed for software; add it only if the team asks.
 - Status colours (`--sev1..4`, `--ok`) show state only: severity, health. No other use of colour.

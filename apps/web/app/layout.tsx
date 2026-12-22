@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Chivo, Chivo_Mono } from "next/font/google";
+import { DM_Mono, Instrument_Sans } from "next/font/google";
 
 import { Providers } from "@/components/providers";
 
 import "./globals.css";
 
-const chivo = Chivo({ subsets: ["latin"], variable: "--font-chivo", display: "swap" });
-const chivoMono = Chivo_Mono({ subsets: ["latin"], variable: "--font-chivo-mono", display: "swap" });
+const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans-face", display: "swap" });
+const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono-face", display: "swap" });
 
 export const metadata: Metadata = {
   title: "DataPulse: pipeline incidents, tasks and handovers",
@@ -17,7 +17,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${chivo.variable} ${chivoMono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
         <Providers>{children}</Providers>
       </body>
