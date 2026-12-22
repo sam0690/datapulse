@@ -11,6 +11,7 @@ from app.core.db import Base
 from app.modules.attachments import models as _attachments  # noqa: F401
 from app.modules.incidents import models as _incidents  # noqa: F401
 from app.modules.pipelines import models as _pipelines  # noqa: F401
+from app.modules.tasks import models as _tasks  # noqa: F401
 from app.modules.users import models  # noqa: F401  (register tables)
 
 # this is the Alembic Config object, which provides
