@@ -102,3 +102,34 @@ async def test_orphan_uploads_are_deleted_after_a_day(
         assert await delete_orphan_uploads(s, datetime.now(UTC) + timedelta(hours=25)) >= 1
     assert await keys_of(orphan["attachment_id"]) == []
     assert await keys_of(kept["attachment_id"])  # the completed upload stays
+
+
+async def test_cleanup_keeps_exported_pdfs_in_a_shared_bucket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    deleted: list[str] = []
+    old = datetime.now(UTC) - timedelta(days=2)
+
+    class Store:
+        attachments_bucket = "one-bucket"
+
+        async def list_objects(self, _: str) -> list[tuple[str, datetime]]:
+            return [("pipeline-docs/d/v1.pdf", old), ("incident/i/orphan.png", old)]
+
+        async def delete(self, _: str, key: str) -> None:
+            deleted.append(key)
+
+    class Result:
+        def all(self) -> list[tuple[str, None]]:
+            return []
+
+    class Db:
+        async def execute(self, _: object) -> Result:
+            return Result()
+
+        async def scalars(self, _: object) -> list[str]:
+            return ["pipeline-docs/d/v1.pdf"]
+
+    monkeypatch.setattr("app.modules.attachments.cleanup.get_storage", Store)
+    assert await delete_orphan_uploads(Db(), datetime.now(UTC)) == 1  # type: ignore[arg-type]
+    assert deleted == ["incident/i/orphan.png"]

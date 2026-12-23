@@ -37,8 +37,8 @@ services:
     image: rustfs/rustfs:latest
     restart: unless-stopped
     environment:
-      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY_ID:-minioadmin}
-      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_ACCESS_KEY:-minioadmin}
+      RUSTFS_ACCESS_KEY: minioadmin # fixed: .env may hold real B2 keys
+      RUSTFS_SECRET_KEY: minioadmin
     ports: ["${S3_PORT:-9000}:9000", "${S3_CONSOLE_PORT:-9001}:9001"]
     volumes: [s3_data:/data]
 

@@ -43,13 +43,17 @@ class StorageService:
         )
         self.attachments_bucket = s.storage_bucket_attachments
         self.exports_bucket = s.storage_bucket_exports
+        # Applied here only, so keys in the database stay unprefixed. Listing is confined to it too,
+        # which keeps the nightly orphan cleanup away from anything else in a shared bucket.
+        folder = s.storage_key_prefix.strip("/")
+        self.prefix = f"{folder}/" if folder else ""
 
     # presigning is local crypto, no network
     def presign_put(self, bucket: str, key: str, content_type: str, expires: int = 300) -> str:
         return str(
             self._client.generate_presigned_url(
                 "put_object",
-                Params={"Bucket": bucket, "Key": key, "ContentType": content_type},
+                Params={"Bucket": bucket, "Key": self.prefix + key, "ContentType": content_type},
                 ExpiresIn=expires,
             )
         )
@@ -57,7 +61,7 @@ class StorageService:
     def presign_get(
         self, bucket: str, key: str, filename: str | None = None, expires: int = 300
     ) -> str:
-        params: dict[str, str] = {"Bucket": bucket, "Key": key}
+        params: dict[str, str] = {"Bucket": bucket, "Key": self.prefix + key}
         if filename:
             params["ResponseContentDisposition"] = f'attachment; filename="{filename}"'
         return str(
@@ -66,7 +70,9 @@ class StorageService:
 
     async def head(self, bucket: str, key: str) -> dict[str, Any] | None:
         try:
-            r = await asyncio.to_thread(self._client.head_object, Bucket=bucket, Key=key)
+            r = await asyncio.to_thread(
+                self._client.head_object, Bucket=bucket, Key=self.prefix + key
+            )
         except ClientError as e:
             if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
                 return None
@@ -76,7 +82,7 @@ class StorageService:
     async def get_bytes(
         self, bucket: str, key: str, first: int | None = None, last: int | None = None
     ) -> bytes:
-        kw: dict[str, Any] = {"Bucket": bucket, "Key": key}
+        kw: dict[str, Any] = {"Bucket": bucket, "Key": self.prefix + key}
         if first is not None:
             kw["Range"] = f"bytes={first}-{last if last is not None else ''}"
 
@@ -87,7 +93,11 @@ class StorageService:
 
     async def put_bytes(self, bucket: str, key: str, data: bytes, content_type: str) -> None:
         await asyncio.to_thread(
-            self._client.put_object, Bucket=bucket, Key=key, Body=data, ContentType=content_type
+            self._client.put_object,
+            Bucket=bucket,
+            Key=self.prefix + key,
+            Body=data,
+            ContentType=content_type,
         )
 
     async def list_objects(self, bucket: str, prefix: str = "") -> list[tuple[str, datetime]]:
@@ -96,15 +106,18 @@ class StorageService:
         def _list() -> list[tuple[str, datetime]]:
             out: list[tuple[str, datetime]] = []
             for page in self._client.get_paginator("list_objects_v2").paginate(
-                Bucket=bucket, Prefix=prefix
+                Bucket=bucket, Prefix=self.prefix + prefix
             ):
-                out += [(o["Key"], o["LastModified"]) for o in page.get("Contents", [])]
+                out += [
+                    (o["Key"].removeprefix(self.prefix), o["LastModified"])
+                    for o in page.get("Contents", [])
+                ]
             return out
 
         return await asyncio.to_thread(_list)
 
     async def delete(self, bucket: str, key: str) -> None:
-        await asyncio.to_thread(self._client.delete_object, Bucket=bucket, Key=key)
+        await asyncio.to_thread(self._client.delete_object, Bucket=bucket, Key=self.prefix + key)
 
     async def set_cors(self, bucket: str, origins: list[str]) -> None:
         """Let browsers PUT and GET presigned URLs from these origins (uploads go straight from the page)."""

@@ -29,6 +29,12 @@ before anyone can download it. Download links are presigned too, and expire afte
 Do not give the key permission to create or delete buckets. At startup the API tries to create missing buckets, fails
 quietly with a warning, and carries on; create buckets in the console.
 
+## Sharing a bucket
+
+Set `STORAGE_KEY_PREFIX=datapulse/`. Without it the nightly cleanup deletes every object DataPulse does not know,
+including the other application's. CORS (`storage-cors` replaces the rules) and lifecycle settings apply to the whole
+bucket, so check what the other application needs before changing them.
+
 ## Lifecycle
 
 - In each bucket set **Lifecycle Settings: "Keep only the last version of the file"**. The app never edits objects, and

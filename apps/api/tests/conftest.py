@@ -16,6 +16,16 @@ os.environ["DATABASE_URL"] = (
     f"postgresql+asyncpg://datapulse:datapulse@localhost:{PG_PORT}/{TEST_DB}"
 )
 os.environ["REDIS_URL"] = "redis://localhost:6379/15"
+# Always the local store: .env may point at a real bucket.
+os.environ.update(
+    STORAGE_ENDPOINT_URL="http://localhost:9000",
+    STORAGE_REGION="us-east-1",
+    STORAGE_KEY_PREFIX="",
+    STORAGE_ACCESS_KEY_ID="minioadmin",
+    STORAGE_SECRET_ACCESS_KEY="minioadmin",
+    STORAGE_BUCKET_ATTACHMENTS="datapulse-attachments-dev",
+    STORAGE_BUCKET_EXPORTS="datapulse-exports-dev",
+)
 
 
 async def _ensure_db() -> None:

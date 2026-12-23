@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     storage_secret_access_key: str = "minioadmin"
     storage_bucket_attachments: str = "datapulse-attachments-dev"
     storage_bucket_exports: str = "datapulse-exports-dev"
+    storage_key_prefix: str = (
+        ""  # folder inside the bucket, e.g. datapulse/ when the bucket is shared
+    )
 
     clamd_host: str | None = None  # set in prod; None skips virus scanning (dev)
     clamd_port: int = 3310

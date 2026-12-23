@@ -16,7 +16,14 @@ export default function globalSetup() {
       ...process.env,
       DATABASE_URL: `postgresql+asyncpg://${PG}/datapulse_e2e`,
       REDIS_URL: "redis://localhost:6379/14",
-      STORAGE_ENDPOINT_URL: process.env.STORAGE_ENDPOINT_URL ?? "http://localhost:9000",
+      // Always a local store, never the .env one: it may point at a real bucket.
+      STORAGE_ENDPOINT_URL: process.env.E2E_STORAGE_ENDPOINT_URL ?? "http://localhost:9000",
+      STORAGE_REGION: "us-east-1",
+      STORAGE_KEY_PREFIX: "",
+      STORAGE_ACCESS_KEY_ID: "minioadmin",
+      STORAGE_SECRET_ACCESS_KEY: "minioadmin",
+      STORAGE_BUCKET_ATTACHMENTS: "datapulse-attachments-dev",
+      STORAGE_BUCKET_EXPORTS: "datapulse-exports-dev",
     },
   });
   return () => {
