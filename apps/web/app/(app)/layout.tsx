@@ -20,9 +20,11 @@ export default async function AppLayout({ children, modal }: { children: React.R
   return (
     <UserProvider me={me}>
       <AppHeader />
-      <main id="top" className="wrap pb-24 pt-[calc(var(--nav)+32px)]">
-        {children}
-      </main>
+      <div className="md:pl-[var(--side)]">
+        <main id="top" className="wrap pb-24 pt-[calc(var(--nav)+32px)]">
+          {children}
+        </main>
+      </div>
       {modal}
     </UserProvider>
   );

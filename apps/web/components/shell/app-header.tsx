@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Search, X } from "lucide-react";
+import { LogOut, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
@@ -56,56 +56,33 @@ export function AppHeader() {
 
   const link = (href: string) => path === href || path.startsWith(href + "/");
 
+  const brand = (className: string) => (
+    <Link href="/" className={cn("items-center gap-2 text-xl font-medium tracking-tight", className)}>
+      <Mark /> DataPulse
+    </Link>
+  );
+
+  /* Desktop: fixed sidebar holds navigation and "who" (shift, user). Top bar holds only actions. Mobile: same sidebar opens under the top bar. */
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-10 h-[var(--nav)] border-b border-line bg-bg">
-        <div className="wrap flex h-full items-center gap-8">
+      <header className="fixed inset-x-0 top-0 z-10 h-[var(--nav)] border-b border-line bg-bg md:left-[var(--side)]">
+        <div className="wrap flex h-full items-center gap-3">
           <a className="skip-link" href="#top">
             Skip to content
           </a>
-          <Link href="/" className="flex items-center gap-2 text-xl font-medium tracking-tight">
-            <Mark /> DataPulse
-          </Link>
-          <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
-            {nav.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={link(n.href) ? "page" : undefined}
-                className={cn(
-                  "flex h-[var(--nav)] items-center border-b-2 border-transparent text-[15px] font-medium",
-                  link(n.href) ? "border-ink" : "text-ink/80 hover:text-ink",
-                )}
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3">
-            <OnShiftChip />
+          {brand("flex md:hidden")}
+          <button
+            type="button"
+            aria-label="Search"
+            onClick={() => setPalette(true)}
+            className="ml-auto flex h-9 items-center gap-2 rounded-sm border border-line px-3 text-sm text-muted transition-colors hover:border-ink hover:text-ink md:ml-0 md:w-72"
+          >
+            <Search size={16} aria-hidden />
+            <span className="hidden md:inline">Search or jump to…</span>
+            <kbd className="ml-auto hidden font-mono text-xs md:inline">Ctrl K</kbd>
+          </button>
+          <div className="flex items-center gap-3 md:ml-auto">
             <NotificationBell />
-            <button
-              type="button"
-              onClick={() => setPalette(true)}
-              className="flex h-9 items-center gap-2 rounded-sm border border-line px-3 text-sm text-muted transition-colors hover:border-ink hover:text-ink"
-            >
-              <Search size={16} aria-hidden /> Search
-              <kbd className="font-mono text-xs">Ctrl K</kbd>
-            </button>
-            <span className="hidden text-sm text-muted lg:inline" data-testid="whoami">
-              {me.full_name}
-            </span>
-            <button
-              type="button"
-              className="hidden h-9 items-center rounded-sm px-3 text-sm font-medium hover:bg-surface md:flex"
-              onClick={async () => {
-                await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" });
-                router.replace("/login");
-                router.refresh();
-              }}
-            >
-              Sign out
-            </button>
             <button
               type="button"
               aria-label={open ? "Close menu" : "Open menu"}
@@ -118,32 +95,52 @@ export function AppHeader() {
           </div>
         </div>
       </header>
-      {open && (
-        <div className="fixed inset-x-0 bottom-0 top-[var(--nav)] z-10 bg-bg md:hidden">
-          <ul className="wrap">
-            {nav.map((n) => (
-              <li key={n.href} className="border-b border-line">
-                <Link href={n.href} className="flex h-14 items-center text-lg font-medium">
-                  {n.label}
-                </Link>
-              </li>
-            ))}
-            <li className="border-b border-line">
-              <button
-                type="button"
-                className="flex h-14 w-full items-center text-lg font-medium"
-                onClick={async () => {
-                  await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" });
-                  router.replace("/login");
-                  router.refresh();
-                }}
-              >
-                Sign out
-              </button>
-            </li>
-          </ul>
+      <aside
+        className={cn(
+          "fixed bottom-0 left-0 top-[var(--nav)] z-10 w-full flex-col gap-4 overflow-y-auto border-r border-line bg-bg p-3 md:top-0 md:flex md:w-[var(--side)]",
+          open ? "flex" : "hidden",
+        )}
+      >
+        {brand("hidden h-9 shrink-0 px-3 md:flex")}
+        <nav aria-label="Main" className="grid gap-1">
+          {nav.map(({ href, label, icon: Icon, minRole }) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              aria-current={link(href) ? "page" : undefined}
+              className={cn(
+                "flex h-11 items-center gap-3 rounded-sm px-3 text-[15px] font-medium md:h-10",
+                link(href) ? "bg-surface text-ink" : "text-ink/70 hover:bg-surface hover:text-ink",
+                minRole === "admin" && "mt-4",
+              )}
+            >
+              <Icon size={18} aria-hidden /> {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-auto grid gap-3">
+          <OnShiftChip />
+          <div className="flex items-center gap-2 border-t border-line pt-3">
+            <span className="min-w-0 flex-1 truncate px-3 text-sm font-medium" data-testid="whoami">
+              {me.full_name}
+            </span>
+            <button
+              type="button"
+              aria-label="Sign out"
+              title="Sign out"
+              className="flex size-11 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-surface hover:text-ink md:size-9"
+              onClick={async () => {
+                await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" });
+                router.replace("/login");
+                router.refresh();
+              }}
+            >
+              <LogOut size={18} aria-hidden />
+            </button>
+          </div>
         </div>
-      )}
+      </aside>
       <CommandPalette open={palette} onOpenChange={setPalette} />
     </>
   );

@@ -10,7 +10,7 @@ async function signIn(page: Page) {
   await page.getByLabel("Work email").fill(ADMIN.email);
   await page.getByLabel("Password").fill(ADMIN.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/incidents$/, COMPILE);
+  await expect(page).toHaveURL(/\/dashboard$/, COMPILE);
 }
 
 const column = (page: Page, name: string) => page.getByRole("region", { name, exact: true });

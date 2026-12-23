@@ -27,8 +27,9 @@ test("wrong password shows an error and stays on login", async ({ page }) => {
 test("sign in, create a pipeline, find it in the list, archive it, sign out", async ({ page }) => {
   const name = `orders_daily_${Date.now()}`;
   await signIn(page);
-  await expect(page).toHaveURL(/\/pipelines$/, COMPILE);
+  await expect(page).toHaveURL(/\/dashboard$/, COMPILE);
   await expect(page.getByTestId("whoami")).toHaveText("E2E Admin");
+  await page.goto("/pipelines");
 
   await page.getByRole("link", { name: "New pipeline" }).click();
   await page.getByLabel("Name", { exact: true }).fill(name);
@@ -54,7 +55,7 @@ test("sign in, create a pipeline, find it in the list, archive it, sign out", as
 
 test("expired access cookie is refreshed silently", async ({ page, context }) => {
   await signIn(page);
-  await expect(page).toHaveURL(/\/pipelines$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await context.clearCookies({ name: "dp_access" });
   await page.goto("/pipelines");
   await expect(page.getByRole("heading", { name: "Pipelines" })).toBeVisible();

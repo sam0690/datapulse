@@ -35,7 +35,7 @@ export function LoginForm() {
       body: JSON.stringify(v),
     }).catch(() => null);
     if (r?.ok) {
-      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/incidents");
+      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
       return;
     }
     setStatus(r?.status === 401 ? "Email or password is wrong. Try again." : "Could not reach the server. Try again.");
