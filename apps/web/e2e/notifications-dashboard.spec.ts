@@ -23,6 +23,7 @@ test("a colleague's Sev 1 reaches the lead's bell, the dashboard counts it, pref
   const pl = await (await page.request.post("/api/v1/pipelines", { data: { name: `notif-${stamp}` } })).json();
   const mon = await request.newContext({ baseURL: API });
   expect((await mon.post("/api/v1/auth/login", { data: { email: invite.email, password: invite.temporary_password } })).ok()).toBeTruthy();
+  expect((await mon.post("/api/v1/auth/password", { data: { current_password: invite.temporary_password, new_password: "mona-new-password-1" } })).ok()).toBeTruthy();
   const inc = await (await mon.post("/api/v1/incidents", { data: { pipeline_id: pl.id, title: "Orders load failed", severity: "sev1", failed_at: new Date(Date.now() - 600_000).toISOString(), error_message: "relation stg.orders does not exist" } })).json();
   expect(inc.key).toMatch(/^INC-/);
 

@@ -13,6 +13,7 @@ from app.core.audit import audit
 from app.core.rbac import AdminUser, require_role
 from app.core.security import hash_password
 from app.modules.auth.deps import CurrentUser, Session
+from app.modules.auth.service import end_sessions
 from app.modules.users.models import RefreshToken, Role, User, UserRole
 from app.modules.users.schemas import InviteIn, InviteOut, RolesIn, UserOut, UserPatch
 
@@ -71,7 +72,7 @@ async def invite(body: InviteIn, s: Session, request: Request, me: AdminUser) ->
     password = secrets.token_urlsafe(12)
     u = User(
         id=uuid.uuid4(), email=body.email, full_name=body.full_name,
-        password_hash=hash_password(password),
+        password_hash=hash_password(password), must_change_password=True,
     )  # fmt: skip
     s.add(u)
     try:
@@ -82,6 +83,23 @@ async def invite(body: InviteIn, s: Session, request: Request, me: AdminUser) ->
     await audit(s, request, actor_id=me.id, action="create", entity_type="user", entity_id=u.id,
                 after={"email": u.email, "roles": body.roles})  # fmt: skip
     await s.commit()
+    return InviteOut(**(await _out(s, u)).model_dump(), temporary_password=password)
+
+
+@router.post("/{user_id}/reset-password", response_model=InviteOut, dependencies=[Admin])
+async def reset_password(
+    user_id: uuid.UUID, s: Session, request: Request, me: AdminUser
+) -> InviteOut:
+    u = await _get(s, user_id)
+    if u.id == me.id:
+        raise HTTPException(409, "Use Change password for your own account")
+    password = secrets.token_urlsafe(12)
+    u.password_hash = hash_password(password)
+    u.must_change_password = True
+    await end_sessions(s, u.id)
+    await audit(s, request, actor_id=me.id, action="password_reset", entity_type="user", entity_id=u.id)  # fmt: skip
+    await s.commit()
+    await s.refresh(u)
     return InviteOut(**(await _out(s, u)).model_dump(), temporary_password=password)
 
 

@@ -38,7 +38,7 @@ async def _user_id(ws: WebSocket) -> uuid.UUID | None:
         return None
     async with SessionLocal() as s:
         u = await s.get(User, uid)
-    return uid if u is not None and u.is_active else None
+    return uid if u is not None and u.is_active and not u.must_change_password else None
 
 
 async def _forward(ps: PubSub, ws: WebSocket) -> None:

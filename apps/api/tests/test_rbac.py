@@ -17,6 +17,7 @@ ROUTES = [
     ("POST", "/api/v1/users/invite", {"email": "{rand}@example.com", "full_name": "N"}, "admin"),
     ("PATCH", "/api/v1/users/{other}", {"full_name": "Renamed"}, "admin"),
     ("PUT", "/api/v1/users/{other}/roles", {"roles": ["monitor"]}, "admin"),
+    ("POST", "/api/v1/users/{other}/reset-password", None, "admin"),
 ]
 RANK = {r: i for i, r in enumerate(ROLES)}
 

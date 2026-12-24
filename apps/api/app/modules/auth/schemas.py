@@ -10,9 +10,15 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
 
 
+class PasswordIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=1024)
+    new_password: str = Field(min_length=12, max_length=1024)
+
+
 class MeOut(BaseModel):
     id: uuid.UUID
     email: str
     full_name: str
     timezone: str
     roles: list[str]
+    must_change_password: bool

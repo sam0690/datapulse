@@ -2,10 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 
+from app.core.audit import audit
 from app.core.config import get_settings
+from app.core.security import hash_password, verify_password
 from app.modules.auth import service
 from app.modules.auth.deps import CurrentUser, Session
-from app.modules.auth.schemas import LoginIn, MeOut
+from app.modules.auth.schemas import LoginIn, MeOut, PasswordIn
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 REFRESH_PATH = "/api/v1/auth"
@@ -70,6 +72,23 @@ async def logout(
     _clear(resp)
 
 
+@router.post("/password", status_code=204)
+async def change_password(
+    body: PasswordIn, req: Request, resp: Response, s: Session, user: CurrentUser
+) -> None:
+    # 422, not 401: the web client answers a 401 by refreshing the session and retrying
+    if not (user.password_hash and verify_password(body.current_password, user.password_hash)):
+        raise HTTPException(422, "Current password is wrong")
+    if body.new_password == body.current_password:
+        raise HTTPException(422, "Choose a password different from the current one")
+    user.password_hash = hash_password(body.new_password)
+    user.must_change_password = False
+    await service.end_sessions(s, user.id)
+    _set_cookies(resp, await service.issue(s, user, *_client(req)))
+    await audit(s, req, actor_id=user.id, action="password_change", entity_type="user", entity_id=user.id)  # fmt: skip
+    await s.commit()
+
+
 @router.get("/me", response_model=MeOut)
 async def me(user: CurrentUser, s: Session) -> MeOut:
     return MeOut(
@@ -78,4 +97,5 @@ async def me(user: CurrentUser, s: Session) -> MeOut:
         full_name=user.full_name,
         timezone=user.timezone,
         roles=await service.get_roles(s, user.id),
+        must_change_password=user.must_change_password,
     )

@@ -17,6 +17,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
   // An unreachable API must fail loudly: sending it to /refresh (which goes through Caddy) loops forever.
   if (!res?.ok) throw new Error(`auth/me failed: ${res?.status ?? "API unreachable"}`);
   const me = (await res.json()) as Me;
+  if (me.must_change_password) redirect("/change-password");
 
   return (
     <UserProvider me={me}>

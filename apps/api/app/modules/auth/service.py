@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -86,6 +86,12 @@ async def _revoke_all(s: AsyncSession, user_id: uuid.UUID) -> None:
         .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
+
+
+async def end_sessions(s: AsyncSession, user_id: uuid.UUID) -> None:
+    """For a password change or reset. Delete, not revoke: a revoked token that comes back counts
+    as theft and would end the new session too."""
+    await s.execute(delete(RefreshToken).where(RefreshToken.user_id == user_id))
 
 
 async def rotate(s: AsyncSession, raw: str, user_agent: str | None, ip: str | None) -> Tokens:

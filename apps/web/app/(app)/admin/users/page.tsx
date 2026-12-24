@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 
+import { PasswordDialog } from "@/components/admin/password-dialog";
 import { useMe } from "@/components/shell/user-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,16 @@ export default function AdminUsers() {
       void refresh();
     },
   });
+
+  const closeDialog = React.useCallback(() => setCreated(null), []);
+
+  async function onReset(id: string, email: string) {
+    if (!window.confirm(`Reset the password of ${email}? They are signed out and must use a new one-time password.`)) return;
+    setMsg("");
+    const r = await api.POST("/api/v1/users/{user_id}/reset-password", { params: { path: { user_id: id } } });
+    if (r.data) setCreated({ email: r.data.email, pw: r.data.temporary_password });
+    else setMsg("Could not reset the password.");
+  }
 
   if (!hasRole(me.roles, "admin")) return <p>This page is for admins.</p>;
 
@@ -82,12 +93,7 @@ export default function AdminUsers() {
         </div>
         <Button type="submit">Add user</Button>
       </form>
-      {created && (
-        <p role="status" className="mb-8 max-w-4xl rounded-sm border border-line bg-surface p-4">
-          {created.email} can sign in with the one-time password <code className="font-mono font-medium">{created.pw}</code>. It is
-          shown once. Send it to them yourself.
-        </p>
-      )}
+      {created && <PasswordDialog key={created.pw} email={created.email} password={created.pw} onClose={closeDialog} />}
       {msg && (
         <p role="status" className="mb-6 text-sm text-sev1">
           {msg}
@@ -129,18 +135,25 @@ export default function AdminUsers() {
                   </fieldset>
                 </td>
                 <td className="px-3 py-3">
-                  {u.is_active ? (
-                    <Button size="sm" variant="secondary" onClick={() => setActive.mutate({ id: u.id, active: false })}>
-                      Deactivate
-                    </Button>
-                  ) : (
-                    <span className="flex items-center gap-3">
-                      <Badge tone="muted">Inactive</Badge>
-                      <Button size="sm" variant="secondary" onClick={() => setActive.mutate({ id: u.id, active: true })}>
-                        Reactivate
+                  <div className="flex flex-wrap items-center gap-3">
+                    {u.is_active ? (
+                      <Button size="sm" variant="secondary" onClick={() => setActive.mutate({ id: u.id, active: false })}>
+                        Deactivate
                       </Button>
-                    </span>
-                  )}
+                    ) : (
+                      <span className="flex items-center gap-3">
+                        <Badge tone="muted">Inactive</Badge>
+                        <Button size="sm" variant="secondary" onClick={() => setActive.mutate({ id: u.id, active: true })}>
+                          Reactivate
+                        </Button>
+                      </span>
+                    )}
+                    {u.id !== me.id && (
+                      <Button size="sm" variant="secondary" onClick={() => void onReset(u.id, u.email)}>
+                        Reset password
+                      </Button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu, Search, X } from "lucide-react";
+import { KeyRound, LogOut, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
@@ -125,6 +125,14 @@ export function AppHeader() {
             <span className="min-w-0 flex-1 truncate px-3 text-sm font-medium" data-testid="whoami">
               {me.full_name}
             </span>
+            <Link
+              href="/change-password"
+              aria-label="Change password"
+              title="Change password"
+              className="flex size-11 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-surface hover:text-ink md:size-9"
+            >
+              <KeyRound size={18} aria-hidden />
+            </Link>
             <button
               type="button"
               aria-label="Sign out"
