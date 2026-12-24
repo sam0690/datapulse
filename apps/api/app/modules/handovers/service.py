@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ProblemError
@@ -194,12 +194,20 @@ async def get_or_create_draft(
 # ---- submit / acknowledge ----------------------------------------------------------------------
 
 
-async def _next_shift(s: AsyncSession, after: datetime) -> ShiftInstance | None:
-    await shift_service.ensure_instances(s, after, after + timedelta(days=1))
+async def _next_shift(s: AsyncSession, current: ShiftInstance) -> ShiftInstance | None:
+    """The shift that carries on after this one. It may start before this one ends. Where several
+    overlap, the one with a primary on-call receives the handover."""
+    await shift_service.ensure_instances(s, current.starts_at, current.ends_at + timedelta(days=1))
+    ready = and_(
+        ShiftInstance.starts_at <= current.ends_at,
+        exists().where(
+            ShiftAssignment.shift_instance_id == ShiftInstance.id, ShiftAssignment.is_primary
+        ),
+    )
     return await s.scalar(
         select(ShiftInstance)
-        .where(ShiftInstance.starts_at >= after)
-        .order_by(ShiftInstance.starts_at, ShiftInstance.id)
+        .where(ShiftInstance.starts_at > current.starts_at, ShiftInstance.ends_at > current.ends_at)
+        .order_by(ready.desc(), ShiftInstance.starts_at, ShiftInstance.id)
         .limit(1)
     )
 
@@ -235,7 +243,7 @@ async def submit(s: AsyncSession, h: Handover, now: datetime) -> None:
         raise ProblemError(409, f"A {h.status} handover cannot be submitted")
     from_shift = await s.get(ShiftInstance, h.from_shift_id)
     assert from_shift is not None
-    nxt = await _next_shift(s, from_shift.ends_at)
+    nxt = await _next_shift(s, from_shift)
     to_user = None
     if nxt:
         to_user = await s.scalar(

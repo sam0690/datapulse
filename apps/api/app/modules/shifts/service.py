@@ -2,10 +2,11 @@ import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, delete, exists, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.handovers.models import Handover
 from app.modules.shifts.models import ShiftAssignment, ShiftInstance, ShiftTemplate
 from app.modules.shifts.schemas import AssigneeOut, ShiftOut, UserBrief
 from app.modules.users.models import User
@@ -46,12 +47,28 @@ async def ensure_instances(
         zone = ZoneInfo(t.timezone)
         first = (lo.astimezone(zone) - timedelta(days=1)).date()
         last = hi.astimezone(zone).date()
-        rows = [
-            {"template_id": t.id, "starts_at": a, "ends_at": b}
+        wanted = [
+            (a, b)
             for a, b in occurrences(
                 t.start_time, t.end_time, t.timezone, t.days_of_week, first, last
             )
             if b > lo and a < hi
+        ]
+        if not wanted:
+            continue
+        # one shift per local day: a day that already has one at the old times keeps it
+        have = await s.scalars(
+            select(ShiftInstance.starts_at).where(
+                ShiftInstance.template_id == t.id,
+                ShiftInstance.starts_at >= wanted[0][0] - timedelta(days=1),
+                ShiftInstance.starts_at <= wanted[-1][0] + timedelta(days=1),
+            )
+        )
+        taken = {x.astimezone(zone).date() for x in have}
+        rows = [
+            {"template_id": t.id, "starts_at": a, "ends_at": b}
+            for a, b in wanted
+            if a.astimezone(zone).date() not in taken
         ]
         if rows:
             await s.execute(
@@ -60,6 +77,35 @@ async def ensure_instances(
                 .on_conflict_do_nothing(index_elements=["template_id", "starts_at"])
             )
     await s.flush()
+
+
+def _in_handover() -> ColumnElement[bool]:
+    return exists().where(
+        or_(Handover.from_shift_id == ShiftInstance.id, Handover.to_shift_id == ShiftInstance.id)
+    )
+
+
+async def retime_future(s: AsyncSession, t: ShiftTemplate, old_tz: str) -> None:
+    """Move shifts that have not started to the template's new times, keeping who is assigned."""
+    future = (ShiftInstance.template_id == t.id, ShiftInstance.starts_at > datetime.now(UTC))
+    for i in (await s.scalars(select(ShiftInstance).where(*future))).all():
+        day = i.starts_at.astimezone(ZoneInfo(old_tz)).date()
+        new = occurrences(t.start_time, t.end_time, t.timezone, t.days_of_week, day, day)
+        if new:
+            i.starts_at, i.ends_at = new[0]
+        else:  # the weekday was removed; a shift named in a handover stays
+            await s.execute(delete(ShiftInstance).where(ShiftInstance.id == i.id, ~_in_handover()))
+    await s.flush()
+
+
+async def delete_template(s: AsyncSession, t: ShiftTemplate) -> bool:
+    """False when a handover refers to one of its shifts: that history must survive."""
+    mine = ShiftInstance.template_id == t.id
+    if await s.scalar(select(ShiftInstance.id).where(mine, _in_handover()).limit(1)):
+        return False
+    await s.execute(delete(ShiftInstance).where(mine))  # assignments cascade
+    await s.delete(t)
+    return True
 
 
 async def shifts_between(s: AsyncSession, lo: datetime, hi: datetime) -> list[ShiftOut]:

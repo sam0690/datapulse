@@ -48,18 +48,29 @@ async def run(s: AsyncSession, now: datetime) -> dict[str, int]:
         .where(
             ShiftInstance.alerted_at.is_(None),
             ShiftInstance.starts_at + ALERT_AFTER_START <= now,
-            ShiftInstance.starts_at + ALERT_WINDOW > now,
+            ShiftInstance.starts_at > now - timedelta(days=1),
         )
         .with_for_update(skip_locked=True)
     )
     for shift in started:
+        # the shifts this one takes over from: back to back, or still running when it started
+        previous = (
+            await s.scalars(
+                select(ShiftInstance).where(
+                    ShiftInstance.starts_at < shift.starts_at,
+                    ShiftInstance.ends_at >= shift.starts_at,
+                    ShiftInstance.ends_at < shift.ends_at,
+                )
+            )
+        ).all()
+        # nobody on call means nobody owes a handover
+        previous = [p for p in previous if await _primary(s, p.id)]
+        if any(p.ends_at + ALERT_AFTER_START > now for p in previous):
+            continue  # an outgoing shift is still working: its handover is not late yet
         shift.alerted_at = now
-        previous = await s.scalars(
-            select(ShiftInstance).where(ShiftInstance.ends_at == shift.starts_at)
-        )
         for prev in previous:
-            if not await _primary(s, prev.id):
-                continue  # nobody was on call, so nobody owed a handover
+            if prev.ends_at + ALERT_WINDOW <= now:
+                continue
             h = await s.scalar(select(Handover).where(Handover.from_shift_id == prev.id))
             if h is None or h.status != "acknowledged":
                 await emit(s, "shift", shift.id, "handover.unacknowledged", {

@@ -33,7 +33,7 @@ export default function Dashboard() {
   const teams = useQuery({ queryKey: ["teams"], queryFn: async () => (await api.GET("/api/v1/teams")).data ?? [] });
 
   const s = summary.data;
-  const cur = shift.data?.[0];
+  const onNow = shift.data ?? [];
   const pct = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 100)}%`);
   const dur = (v: number | null | undefined) => (v == null ? "–" : formatDuration(v));
 
@@ -66,12 +66,14 @@ export default function Dashboard() {
         ))}
         <div className="rounded-sm border border-line p-4" data-testid="on-shift-card">
           <span className="block text-sm text-muted">On shift now</span>
-          {cur ? (
-            <>
-              <span className="block text-lg font-medium">{cur.name}</span>
-              <span className="block text-sm">{cur.primary?.full_name ?? "No primary"}</span>
-              <span className="block text-xs text-muted">until {hm(cur.ends_at, cur.timezone)}</span>
-            </>
+          {onNow.length ? (
+            onNow.map((cur) => (
+              <div key={cur.id} className="mb-2 last:mb-0">
+                <span className="block text-lg font-medium">{cur.name}</span>
+                <span className="block text-sm">{cur.primary?.full_name ?? "No primary"}</span>
+                <span className="block text-xs text-muted">until {hm(cur.ends_at, cur.timezone)}</span>
+              </div>
+            ))
           ) : <span className="text-muted">Nobody</span>}
         </div>
       </section>

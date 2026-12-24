@@ -55,13 +55,29 @@ async def patch_template(
     if t is None:
         raise ProblemError(404, "Template not found")
     changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    old_tz = t.timezone
     for k, v in changes.items():
         setattr(t, k, v)
+    if changes.keys() & {"start_time", "end_time", "timezone", "days_of_week"}:
+        await service.retime_future(s, t, old_tz)
     await audit(s, request, actor_id=user.id, action="shift_template.update",
                 entity_type="shift_template", entity_id=t.id, after=changes)  # fmt: skip
     await s.commit()
     await s.refresh(t)
     return _tpl(t)
+
+
+@router.delete("/shift-templates/{template_id}", status_code=204)
+async def delete_template(template_id: uuid.UUID, s: Session, user: Lead, request: Request) -> None:
+    t = await s.get(ShiftTemplate, template_id)
+    if t is None:
+        raise ProblemError(404, "Template not found")
+    name = t.name
+    if not await service.delete_template(s, t):
+        raise ProblemError(409, "This shift has handovers. Deactivate it instead.")
+    await audit(s, request, actor_id=user.id, action="shift_template.delete",
+                entity_type="shift_template", entity_id=template_id, before={"name": name})  # fmt: skip
+    await s.commit()
 
 
 @router.get("/shifts", response_model=list[ShiftOut])

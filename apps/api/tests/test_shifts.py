@@ -2,7 +2,9 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from httpx import AsyncClient
+from sqlalchemy import text
 
+from app.core.db import SessionLocal
 from app.modules.shifts.service import occurrences
 from tests.conftest import UserFactory
 
@@ -139,3 +141,43 @@ async def test_lead_creates_template_and_instances_follow(
         datetime.fromisoformat(x["starts_at"]).astimezone().weekday() >= 0 for x in mine
     )
     await client.patch(f"/api/v1/shift-templates/{r.json()['id']}", json={"is_active": False})
+
+
+async def test_edit_moves_future_shifts_and_delete_keeps_handover_history(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    mon = await make_user("monitor")
+    await login(client, make_user, "admin")
+    r = await client.post(
+        "/api/v1/shift-templates", json={"name": "Temp", "start_time": "09:00", "end_time": "10:00"}
+    )
+    tid = r.json()["id"]
+    url = f"/api/v1/shift-templates/{tid}"
+
+    async def mine() -> list[dict[str, Any]]:
+        return [x for x in await week(client) if x["template_id"] == tid]
+
+    last = (await mine())[-1]  # days ahead, so it has not started
+    body = {"user_ids": [str(mon.id)], "primary_id": str(mon.id)}
+    await client.put(f"/api/v1/shifts/{last['id']}/assignments", json=body)
+    before = len(await mine())
+
+    r = await client.patch(url, json={"start_time": "11:00", "end_time": "12:00"})
+    assert r.status_code == 200, r.text
+    after = await mine()
+    assert len(after) <= before  # one per day, none doubled
+    moved = next(x for x in after if x["id"] == last["id"])
+    assert moved["starts_at"] != last["starts_at"]
+    assert moved["primary"]["id"] == str(mon.id)
+
+    async with SessionLocal() as s, s.begin():
+        await s.execute(
+            text("INSERT INTO handovers (key, from_shift_id, from_user_id) VALUES (:k, :s, :u)"),
+            {"k": f"T-{tid[:8]}", "s": moved["id"], "u": mon.id},
+        )
+    assert (await client.delete(url)).status_code == 409
+    async with SessionLocal() as s, s.begin():
+        await s.execute(text("DELETE FROM handovers WHERE key = :k"), {"k": f"T-{tid[:8]}"})
+    assert (await client.delete(url)).status_code == 204
+    assert not await mine()
+    assert tid not in [t["id"] for t in (await client.get("/api/v1/shift-templates")).json()]

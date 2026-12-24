@@ -15,18 +15,20 @@ export function OnShiftChip() {
   });
   const s = data?.[0];
   if (!s) return null;
+  // shifts may overlap: stay two lines high, name everyone who is primary
+  const names = data.flatMap((x) => (x.primary ? [x.primary.full_name] : [])).join(", ");
   return (
     <Link
       href="/shifts"
       data-testid="on-shift"
       className="block rounded-sm border border-line px-3 py-2 text-sm hover:border-ink"
-      title={`${s.name} shift, ${hm(s.starts_at, s.timezone)}–${hm(s.ends_at, s.timezone)}`}
+      title={data.map((x) => `${x.name} shift, ${hm(x.starts_at, x.timezone)}–${hm(x.ends_at, x.timezone)}: ${x.primary?.full_name ?? "no primary"}`).join("\n")}
     >
       <span className="flex items-center gap-2 text-muted">
         <span className="size-2 rounded-full bg-ok" aria-hidden />
-        {s.name} shift
+        {data.length > 1 ? `${data.length} shifts on` : `${s.name} shift`}
       </span>
-      <span className="block truncate font-medium">{s.primary ? s.primary.full_name : "no primary"}</span>
+      <span className="block truncate font-medium">{names || "no primary"}</span>
     </Link>
   );
 }

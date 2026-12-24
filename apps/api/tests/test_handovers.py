@@ -307,3 +307,53 @@ async def test_scheduler_stays_quiet_when_acknowledged(
     async with SessionLocal() as s, s.begin():
         await scheduler.run(s, out_end + timedelta(minutes=35))
     assert await _events("handover.unacknowledged", sc.in_shift["id"]) == []
+
+
+async def test_overlapping_shifts_hand_over_and_alert_after_the_outgoing_one_ends(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    a, b = await make_user("monitor"), await make_user("monitor")
+    await login_as(client, make_user, await make_user("lead"))
+    day = datetime.now(UTC) - timedelta(days=40)  # clear of the other tests' shifts
+    async with SessionLocal() as s, s.begin():
+        tpl = (await s.execute(text("SELECT id FROM shift_templates LIMIT 1"))).scalar_one()
+        sids: list[uuid.UUID] = []
+        for start, end in ((0, 8), (6, 14)):
+            sid = uuid.uuid4()
+            sids.append(sid)
+            await s.execute(
+                text(
+                    "INSERT INTO shift_instances (id, template_id, starts_at, ends_at) "
+                    "VALUES (:i, :t, :a, :b)"
+                ),
+                {
+                    "i": sid,
+                    "t": tpl,
+                    "a": day + timedelta(hours=start),
+                    "b": day + timedelta(hours=end),
+                },
+            )
+    out_id, in_id = str(sids[0]), str(sids[1])
+    async with SessionLocal() as s, s.begin():
+        for shift_id, user in ((out_id, a), (in_id, b)):
+            await s.execute(
+                text(
+                    "INSERT INTO shift_assignments (shift_instance_id, user_id, is_primary) "
+                    "VALUES (:s, :u, true)"
+                ),
+                {"s": shift_id, "u": user.id},
+            )
+
+    async def tick(hours: float) -> int:
+        async with SessionLocal() as s, s.begin():
+            await scheduler.run(s, day + timedelta(hours=hours))
+        return len(await _events("handover.unacknowledged", in_id))
+
+    assert await tick(7) == 0  # incoming has started, outgoing is still on
+    assert await tick(8.6) == 1
+
+    await login_as(client, make_user, a)
+    d = (await client.post(f"{H}/draft", json={"shift_instance_id": out_id})).json()
+    r = await client.post(f"{H}/{d['id']}/submit")
+    assert r.status_code == 200, r.text
+    assert r.json()["to_shift"]["id"] == in_id
