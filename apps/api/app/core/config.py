@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     refresh_ttl_days: int = 7
     cookie_secure: bool = False  # true behind TLS (prod)
 
+    # Shift sync from the roster app. Off while the username is empty.
+    roster_url: str = "https://roster.techspherex.online"
+    roster_username: str = ""
+    roster_password: str = ""
+
 
 def check_production(cfg: "Settings") -> None:
     """Refuse to start in production with a dev secret or cookies that travel over plain HTTP."""

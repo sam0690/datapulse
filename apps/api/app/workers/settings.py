@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -13,6 +14,7 @@ from app.modules.attachments.cleanup import delete_orphan_uploads
 from app.modules.docs import reviews as doc_reviews
 from app.modules.handovers import scheduler as handover_scheduler
 from app.modules.notifications.overdue import notify_overdue_tasks
+from app.modules.shifts import roster
 from app.workers import attachments as _attachments  # noqa: F401  (registers outbox handler)
 from app.workers import docs as _docs  # noqa: F401  (registers the PDF handler)
 from app.workers import notifications as _notifications  # noqa: F401  (registers consumers)
@@ -35,6 +37,25 @@ async def shift_reminders(ctx: dict[str, Any]) -> None:
         done = await handover_scheduler.run(s, datetime.now(UTC))
     if any(done.values()):
         log.info("handover_reminders", **done)
+
+
+async def roster_sync(ctx: dict[str, Any]) -> None:
+    cfg = get_settings()
+    if not cfg.roster_username:
+        return
+    now = datetime.now(UTC)
+    # fetched before the transaction opens: a failed fetch writes nothing
+    employees, rows = await asyncio.to_thread(
+        roster.fetch, cfg.roster_url, cfg.roster_username, cfg.roster_password, now
+    )
+    async with SessionLocal() as s, s.begin():
+        r = await roster.apply(s, employees, rows, now)
+    log.info(
+        "roster_sync",
+        changed=r.changed,
+        unmatched=sorted(r.unmatched),
+        missing_shifts=sorted(r.missing_shifts),
+    )
 
 
 async def doc_review_check(ctx: dict[str, Any]) -> None:
@@ -92,6 +113,7 @@ class WorkerSettings:
     cron_jobs = [
         cron(relay_outbox, second=set(range(0, 60, 5)), run_at_startup=True),
         cron(shift_reminders, second=0, run_at_startup=True),
+        cron(roster_sync, minute=5, run_at_startup=True),
         cron(doc_review_check, hour=6, minute=0),
         cron(overdue_tasks, minute=10),
         cron(orphan_uploads, hour=3, minute=20),

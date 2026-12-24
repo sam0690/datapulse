@@ -17,6 +17,9 @@ x-api-env: &api-env
   STORAGE_BUCKET_EXPORTS: ${STORAGE_BUCKET_EXPORTS:?}
   STORAGE_KEY_PREFIX: ${STORAGE_KEY_PREFIX:-}
   CLAMD_HOST: clamav
+  ROSTER_USERNAME: ${ROSTER_USERNAME:-}
+  ROSTER_PASSWORD: ${ROSTER_PASSWORD:-}
+  ROSTER_URL: ${ROSTER_URL:-https://roster.techspherex.online}
 
 services:
   caddy:
