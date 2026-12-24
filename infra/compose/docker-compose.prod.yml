@@ -1,4 +1,4 @@
-# Production, option A of PRD §13.10: one VM, Compose, Caddy for TLS. Same images run on Kubernetes or ECS.
+# Production, option A of PRD §13.10: one host, Compose, Cloudflare Tunnel for TLS, Caddy for routing. Same images run on Kubernetes or ECS.
 #   cp .env.prod.example .env.prod   # fill every value
 #   docker compose -f infra/compose/docker-compose.prod.yml --env-file .env.prod up -d --build
 # Postgres here is for small setups; point DATABASE_URL at a managed instance and drop the service when you have one.
@@ -22,7 +22,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
-    ports: ["80:80", "443:443", "443:443/udp"]
+    # No published ports: only cloudflared reaches Caddy.
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN}
       STORAGE_PUBLIC_ORIGIN: ${STORAGE_PUBLIC_ORIGIN:?set STORAGE_PUBLIC_ORIGIN}
@@ -31,6 +31,15 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [web, api]
+
+  # Public hostname in the Cloudflare dashboard (Zero Trust > Networks > Tunnels): $DOMAIN -> http://caddy:80
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN}
+    depends_on: [caddy]
 
   web:
     build: { context: ../../apps/web }
@@ -94,7 +103,7 @@ services:
       retries: 10
 
   clamav:
-    image: clamav/clamav:stable
+    image: clamav/clamav-debian:stable # multi-arch; clamav/clamav has no arm64
     restart: unless-stopped
     volumes: [clamav_db:/var/lib/clamav]
     healthcheck:

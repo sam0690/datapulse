@@ -1,6 +1,6 @@
 # DataPulse. `make help` lists everything.
 # Dev: Postgres, Redis, S3 and Mailpit in Docker Compose; API, worker and web run on the host with reload.
-# Prod: everything in Docker Compose behind Caddy (infra/compose/docker-compose.prod.yml, env in .env.prod).
+# Prod: everything in Docker Compose behind Cloudflare Tunnel and Caddy (infra/compose/docker-compose.prod.yml, env in .env.prod).
 
 DEV  := docker compose -f infra/compose/docker-compose.yml
 PROD := docker compose -f infra/compose/docker-compose.prod.yml --env-file .env.prod
@@ -100,7 +100,7 @@ lint: ## fast checks only
 
 prod-check: ## fail early if .env.prod is missing or still has blanks
 	@test -f .env.prod || { echo ".env.prod not found: cp .env.prod.example .env.prod and fill it in"; exit 1; }
-	@! grep -Eq '^(JWT_SECRET|STORAGE_ACCESS_KEY_ID|STORAGE_SECRET_ACCESS_KEY|STORAGE_BUCKET_ATTACHMENTS|STORAGE_BUCKET_EXPORTS|STORAGE_PUBLIC_ORIGIN|POSTGRES_PASSWORD)=$$' .env.prod || { echo ".env.prod has empty required values"; exit 1; }
+	@! grep -Eq '^(TUNNEL_TOKEN|JWT_SECRET|STORAGE_ACCESS_KEY_ID|STORAGE_SECRET_ACCESS_KEY|STORAGE_BUCKET_ATTACHMENTS|STORAGE_BUCKET_EXPORTS|STORAGE_PUBLIC_ORIGIN|POSTGRES_PASSWORD)=$$' .env.prod || { echo ".env.prod has empty required values"; exit 1; }
 	@! grep -q '^POSTGRES_PASSWORD=change-me' .env.prod || { echo "POSTGRES_PASSWORD is still the example value"; exit 1; }
 
 prod-build: prod-check ## build the api and web images

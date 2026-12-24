@@ -1,6 +1,5 @@
-# TLS is automatic: Caddy gets and renews certificates for {$DOMAIN} (Let's Encrypt). Internal-only host?
-# Put `tls internal` inside the site block, or `tls /certs/cert.pem /certs/key.pem` for your own certificate.
-{$DOMAIN} {
+# Plain HTTP: Cloudflare terminates TLS and cloudflared is the only client (no published ports).
+http://{$DOMAIN} {
 	encode zstd gzip
 
 	header {
@@ -18,6 +17,8 @@
 	@api path /api/* /ws /healthz /readyz
 	handle @api {
 		reverse_proxy api:8000 {
+			# Real client IP for audit and sessions. Trustworthy only because nothing but cloudflared can reach Caddy.
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
 			health_uri /healthz
 			health_interval 15s
 		}
