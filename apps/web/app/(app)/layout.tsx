@@ -13,8 +13,9 @@ export default async function AppLayout({ children, modal }: { children: React.R
     headers: { cookie: (await cookies()).toString() },
     cache: "no-store",
   }).catch(() => null);
-  if (!res || res.status === 401) redirect(`/refresh?next=${encodeURIComponent(path)}`);
-  if (!res.ok) throw new Error(`auth/me failed: ${res.status}`);
+  if (res?.status === 401) redirect(`/refresh?next=${encodeURIComponent(path)}`);
+  // An unreachable API must fail loudly: sending it to /refresh (which goes through Caddy) loops forever.
+  if (!res?.ok) throw new Error(`auth/me failed: ${res?.status ?? "API unreachable"}`);
   const me = (await res.json()) as Me;
 
   return (
