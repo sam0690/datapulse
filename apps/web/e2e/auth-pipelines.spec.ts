@@ -43,8 +43,8 @@ test("sign in, create a pipeline, find it in the list, archive it, sign out", as
   await expect(page.getByRole("link", { name })).toBeVisible(COMPILE);
 
   await page.getByRole("link", { name }).click();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Archive pipeline" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Archive", exact: true }).click();
   await expect(page.getByText("Archived")).toBeVisible(COMPILE);
 
   await page.getByRole("button", { name: "Sign out" }).click();

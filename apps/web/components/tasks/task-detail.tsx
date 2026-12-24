@@ -7,6 +7,7 @@ import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Field } from "@/components/ui/field";
 import { Markdown } from "@/components/ui/markdown";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
@@ -70,6 +71,7 @@ export function TaskDetail({ taskKey, modal }: { taskKey: string; modal?: boolea
 }
 
 function Loaded({ t, modal }: { t: Task; modal?: boolean }) {
+  const ask = useConfirm();
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();
@@ -88,7 +90,7 @@ function Loaded({ t, modal }: { t: Task; modal?: boolean }) {
     onSuccess: act.refresh,
   });
   async function remove() {
-    if (!confirm(`Delete ${t.key}? It disappears from the board.`)) return;
+    if (!(await ask({ title: `Delete ${t.key}?`, body: "It disappears from the board.", action: "Delete task" }))) return;
     const r = await api.DELETE("/api/v1/tasks/{key}", { params: { path: { key: t.key } } });
     if (r.response.ok) {
       void qc.invalidateQueries({ queryKey: ["board"] });
@@ -279,6 +281,7 @@ function Subtasks({ t, canWrite, refresh }: { t: Task; canWrite: boolean; refres
 }
 
 function Incidents({ t, canWrite, refresh }: { t: Task; canWrite: boolean; refresh: () => void }) {
+  const ask = useConfirm();
   const [key, setKey] = React.useState("");
   const [msg, setMsg] = React.useState("");
   async function add(e: React.FormEvent) {
@@ -288,6 +291,7 @@ function Incidents({ t, canWrite, refresh }: { t: Task; canWrite: boolean; refre
     else setMsg(((r.error as Problem)?.detail) ?? "Could not link the incident.");
   }
   async function remove(ik: string) {
+    if (!(await ask({ title: `Unlink ${ik}?`, action: "Unlink" }))) return;
     await api.DELETE("/api/v1/tasks/{key}/incidents/{incident_key}", { params: { path: { key: t.key, incident_key: ik } } });
     refresh();
   }
@@ -319,6 +323,7 @@ function Incidents({ t, canWrite, refresh }: { t: Task; canWrite: boolean; refre
 const LINK_LABEL = { blocks: "Blocks", is_blocked_by: "Is blocked by", relates_to: "Relates to", duplicates: "Duplicates" } as const;
 
 function Links({ t, canWrite, refresh }: { t: Task; canWrite: boolean; refresh: () => void }) {
+  const ask = useConfirm();
   const [to, setTo] = React.useState("");
   const [type, setType] = React.useState<keyof typeof LINK_LABEL>("blocks");
   const [msg, setMsg] = React.useState("");
@@ -329,6 +334,7 @@ function Links({ t, canWrite, refresh }: { t: Task; canWrite: boolean; refresh: 
     else setMsg(((r.error as Problem)?.detail) ?? "Could not link the tasks.");
   }
   async function remove(id: string) {
+    if (!(await ask({ title: "Remove this task link?", action: "Remove" }))) return;
     await api.DELETE("/api/v1/tasks/{key}/links/{link_id}", { params: { path: { key: t.key, link_id: id } } });
     refresh();
   }
@@ -363,6 +369,7 @@ function Links({ t, canWrite, refresh }: { t: Task; canWrite: boolean; refresh: 
 }
 
 function Activity({ t, canWrite }: { t: Task; canWrite: boolean }) {
+  const ask = useConfirm();
   const me = useMe();
   const qc = useQueryClient();
   const [body, setBody] = React.useState("");
@@ -410,7 +417,7 @@ function Activity({ t, canWrite }: { t: Task; canWrite: boolean }) {
                 <div className="mt-2 rounded-sm border border-line p-3 text-base">
                   <Markdown>{String((e.data as { body?: string }).body ?? "")}</Markdown>
                   {(e.actor?.id === me.id || hasRole(me.roles, "lead")) && (
-                    <button type="button" className="mt-2 text-sm text-muted underline hover:text-ink" onClick={() => confirm("Delete this comment?") && del.mutate(String((e.data as { comment_id?: string }).comment_id))}>
+                    <button type="button" className="mt-2 text-sm text-muted underline hover:text-ink" onClick={async () => (await ask({ title: "Delete this comment?", action: "Delete" })) && del.mutate(String((e.data as { comment_id?: string }).comment_id))}>
                       Delete comment
                     </button>
                   )}

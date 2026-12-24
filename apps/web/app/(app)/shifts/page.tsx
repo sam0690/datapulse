@@ -6,6 +6,7 @@ import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Field } from "@/components/ui/field";
 import { api } from "@/lib/api/client";
 import type { Shift, ShiftTemplate } from "@/lib/api/types";
@@ -161,6 +162,7 @@ function AssignDialog({ shift, onClose }: { shift: Shift; onClose: () => void })
 }
 
 function Templates({ templates }: { templates: ShiftTemplate[] }) {
+  const ask = useConfirm();
   const qc = useQueryClient();
   const [v, setV] = React.useState({ name: "", start_time: "09:00", end_time: "17:00" });
   const [msg, setMsg] = React.useState("");
@@ -189,7 +191,7 @@ function Templates({ templates }: { templates: ShiftTemplate[] }) {
     setMsg("");
   }
   async function remove(t: ShiftTemplate) {
-    if (!window.confirm(`Delete the ${t.name} shift and its roster? This cannot be undone.`)) return;
+    if (!(await ask({ title: `Delete the ${t.name} shift?`, body: "Its roster is removed too. This cannot be undone.", action: "Delete shift" }))) return;
     const r = await api.DELETE("/api/v1/shift-templates/{template_id}", { params: { path: { template_id: t.id } } });
     if (r.response.ok) {
       if (editId === t.id) reset();

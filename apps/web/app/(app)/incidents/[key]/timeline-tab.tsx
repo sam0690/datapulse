@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Markdown } from "@/components/ui/markdown";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
@@ -66,6 +67,7 @@ function describe(e: TimelineEvent, userName: (id: unknown) => string): React.Re
 }
 
 export function TimelineTab({ inc }: { inc: Incident }) {
+  const ask = useConfirm();
   const me = useMe();
   const qc = useQueryClient();
   const [body, setBody] = React.useState("");
@@ -116,7 +118,7 @@ export function TimelineTab({ inc }: { inc: Incident }) {
                     <button
                       type="button"
                       className="mt-2 text-sm text-muted underline hover:text-ink"
-                      onClick={() => confirm("Delete this comment?") && del.mutate(String((e.data as D).comment_id))}
+                      onClick={async () => (await ask({ title: "Delete this comment?", action: "Delete" })) && del.mutate(String((e.data as D).comment_id))}
                     >
                       Delete comment
                     </button>

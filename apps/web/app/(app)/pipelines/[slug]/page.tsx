@@ -7,12 +7,14 @@ import { useParams } from "next/navigation";
 import { useMe } from "@/components/shell/user-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { api } from "@/lib/api/client";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { formatDuration, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
 
 export default function PipelineDetail() {
+  const ask = useConfirm();
   const { slug } = useParams<{ slug: string }>();
   const me = useMe();
   const qc = useQueryClient();
@@ -89,7 +91,7 @@ export default function PipelineDetail() {
                 </Button>
               )
             ) : (
-              <Button variant="secondary" onClick={() => confirm(`Archive ${p.name}? History is kept.`) && toggle.mutate(true)}>
+              <Button variant="secondary" onClick={async () => (await ask({ title: `Archive ${p.name}?`, body: "History is kept.", action: "Archive" })) && toggle.mutate(true)}>
                 Archive pipeline
               </Button>
             )}

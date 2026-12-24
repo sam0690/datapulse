@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Markdown } from "@/components/ui/markdown";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +25,7 @@ export function RootCauseTab({
   patch: (b: Record<string, unknown>) => Promise<Result>;
   reuseFix: (overwrite: boolean) => Promise<Result>;
 }) {
+  const ask = useConfirm();
   const me = useMe();
   const canWrite = hasRole(me.roles, "monitor");
   const [editing, setEditing] = React.useState(false);
@@ -37,7 +39,7 @@ export function RootCauseTab({
 
   async function reuse() {
     const overwrite = !!inc.resolution;
-    if (overwrite && !confirm("Replace the resolution steps already written here?")) return;
+    if (overwrite && !(await ask({ title: "Replace the resolution steps?", body: "What is written here now is overwritten.", action: "Replace" }))) return;
     const r = await reuseFix(overwrite);
     setMsg(r.ok ? "Copied. Check the steps still fit this failure, then edit them." : r.message);
   }

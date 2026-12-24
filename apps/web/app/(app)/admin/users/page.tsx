@@ -7,12 +7,14 @@ import { PasswordDialog } from "@/components/admin/password-dialog";
 import { useMe } from "@/components/shell/user-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Field } from "@/components/ui/field";
 import { api } from "@/lib/api/client";
 import type { Role } from "@/lib/api/types";
 import { hasRole, ROLES } from "@/lib/roles";
 
 export default function AdminUsers() {
+  const ask = useConfirm();
   const me = useMe();
   const qc = useQueryClient();
   const users = useQuery({
@@ -44,7 +46,7 @@ export default function AdminUsers() {
   const closeDialog = React.useCallback(() => setCreated(null), []);
 
   async function onReset(id: string, email: string) {
-    if (!window.confirm(`Reset the password of ${email}? They are signed out and must use a new one-time password.`)) return;
+    if (!(await ask({ title: `Reset the password of ${email}?`, body: "They are signed out and must use a new one-time password.", action: "Reset password" }))) return;
     setMsg("");
     const r = await api.POST("/api/v1/users/{user_id}/reset-password", { params: { path: { user_id: id } } });
     if (r.data) setCreated({ email: r.data.email, pw: r.data.temporary_password });
@@ -137,7 +139,7 @@ export default function AdminUsers() {
                 <td className="px-3 py-3">
                   <div className="flex flex-wrap items-center gap-3">
                     {u.is_active ? (
-                      <Button size="sm" variant="secondary" onClick={() => setActive.mutate({ id: u.id, active: false })}>
+                      <Button size="sm" variant="secondary" onClick={async () => (await ask({ title: `Deactivate ${u.full_name}?`, body: "They are signed out and cannot sign in until reactivated.", action: "Deactivate" })) && setActive.mutate({ id: u.id, active: false })}>
                         Deactivate
                       </Button>
                     ) : (

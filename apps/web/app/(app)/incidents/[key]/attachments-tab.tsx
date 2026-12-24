@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { api } from "@/lib/api/client";
 import type { Attachment, Incident } from "@/lib/api/types";
 import { ACCEPT, mb, uploadFile } from "@/lib/attachments";
@@ -29,6 +30,7 @@ function Thumb({ a }: { a: Attachment }) {
 }
 
 export function AttachmentsTab({ inc }: { inc: Incident }) {
+  const ask = useConfirm();
   const me = useMe();
   const qc = useQueryClient();
   const canWrite = hasRole(me.roles, "monitor");
@@ -94,7 +96,7 @@ export function AttachmentsTab({ inc }: { inc: Incident }) {
               Open file
             </Button>
             {canWrite && (
-              <button type="button" className="text-sm text-muted underline hover:text-ink" onClick={() => confirm(`Remove ${a.filename}?`) && del.mutate(a.id)}>
+              <button type="button" className="text-sm text-muted underline hover:text-ink" onClick={async () => (await ask({ title: `Remove ${a.filename}?`, action: "Remove" })) && del.mutate(a.id)}>
                 Remove
               </button>
             )}

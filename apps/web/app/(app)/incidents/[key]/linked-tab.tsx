@@ -6,6 +6,7 @@ import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Field } from "@/components/ui/field";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { Select } from "@/components/ui/select";
@@ -28,6 +29,7 @@ const label = (t: string, dir: string) =>
     : { recurrence_of: "Has recurrence", duplicate_of: "Has duplicate", related_to: "Is related to", caused_by: "Caused" }[t] ?? t;
 
 export function LinkedTab({ inc }: { inc: Incident }) {
+  const ask = useConfirm();
   const me = useMe();
   const qc = useQueryClient();
   const canWrite = hasRole(me.roles, "monitor");
@@ -138,7 +140,7 @@ export function LinkedTab({ inc }: { inc: Incident }) {
               <span className="min-w-0 flex-1 truncate">{l.other.title}</span>
               {l.similarity_score != null && <span className="text-sm text-muted">{Math.round(l.similarity_score * 100)}% match</span>}
               {canWrite && (
-                <button type="button" className="text-sm text-muted underline hover:text-ink" onClick={() => confirm("Remove this link?") && del.mutate(l.id)}>
+                <button type="button" className="text-sm text-muted underline hover:text-ink" onClick={async () => (await ask({ title: "Remove this link?", action: "Remove" })) && del.mutate(l.id)}>
                   Remove
                 </button>
               )}

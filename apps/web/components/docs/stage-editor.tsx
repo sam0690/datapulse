@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,6 +50,7 @@ type Props = {
 };
 
 export function StageEditor({ stage: s, index, count, others, assets, users, onChange, onMove, onRemove }: Props) {
+  const ask = useConfirm();
   const set = <K extends keyof StageDraft>(k: K, v: StageDraft[K]) => onChange({ ...s, [k]: v });
   const text = (k: "name" | "technology" | "orchestrator_task_id" | "retry_policy" | "failure_handling" | "runtime_min") => (e: React.ChangeEvent<HTMLInputElement>) => set(k, e.target.value);
   return (
@@ -109,7 +111,7 @@ export function StageEditor({ stage: s, index, count, others, assets, users, onC
       <div className="flex gap-2">
         <Button type="button" size="sm" variant="secondary" disabled={index === 0} onClick={() => onMove(-1)}>Move up</Button>
         <Button type="button" size="sm" variant="secondary" disabled={index === count - 1} onClick={() => onMove(1)}>Move down</Button>
-        <Button type="button" size="sm" variant="secondary" className="ml-auto" onClick={onRemove}>Remove stage</Button>
+        <Button type="button" size="sm" variant="secondary" className="ml-auto" onClick={async () => (await ask({ title: `Remove stage ${index + 1}?`, body: "Its details are lost when you save the doc.", action: "Remove stage" })) && onRemove()}>Remove stage</Button>
       </div>
     </fieldset>
   );
