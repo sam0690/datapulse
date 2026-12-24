@@ -119,7 +119,7 @@ export function AppHeader() {
             </Link>
           ))}
         </nav>
-        <div className="mt-auto grid gap-3">
+        <div className="mt-auto grid grid-cols-1 gap-3">
           <OnShiftChip />
           <div className="flex items-center gap-2 border-t border-line pt-3">
             <span className="min-w-0 flex-1 truncate px-3 text-sm font-medium" data-testid="whoami">
