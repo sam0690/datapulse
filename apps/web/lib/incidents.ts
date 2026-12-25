@@ -9,6 +9,7 @@ export const STATUS_LABEL: Record<IncidentStatus, string> = {
   reopened: "Reopened",
 };
 export const STATUSES = Object.keys(STATUS_LABEL) as IncidentStatus[];
+export const OPEN_STATES: IncidentStatus[] = ["open", "investigating", "mitigated", "reopened"];
 
 export const SEVERITY_LABEL: Record<Severity, string> = {
   sev1: "Sev 1",

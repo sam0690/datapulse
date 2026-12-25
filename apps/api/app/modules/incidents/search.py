@@ -31,6 +31,7 @@ class Params:
     status: Sequence[str] = field(default_factory=list)
     severity: Sequence[str] = field(default_factory=list)
     pipeline_id: uuid.UUID | None = None
+    team_id: uuid.UUID | None = None  # the pipeline's owner team
     cause_category_id: int | None = None
     assignee_id: uuid.UUID | None = None
     resolved_by_id: uuid.UUID | None = None
@@ -103,6 +104,9 @@ async def search(s: AsyncSession, p: Params) -> IncidentPage:
     ):  # fmt: skip
         if val is not None:
             conds.append(col == val)
+    if p.team_id:
+        owned = select(Pipeline.id).where(Pipeline.owner_team_id == p.team_id)
+        conds.append(Incident.pipeline_id.in_(owned))
     if p.tag:
         conds.append(Incident.tags.contains([p.tag]))
     if p.failed_from:

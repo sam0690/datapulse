@@ -4700,6 +4700,7 @@ export interface operations {
                 status?: ("open" | "investigating" | "mitigated" | "resolved" | "closed" | "reopened")[] | null;
                 severity?: ("sev1" | "sev2" | "sev3" | "sev4")[] | null;
                 pipeline_id?: string | null;
+                team_id?: string | null;
                 cause_category_id?: number | null;
                 assignee_id?: string | null;
                 resolved_by_id?: string | null;

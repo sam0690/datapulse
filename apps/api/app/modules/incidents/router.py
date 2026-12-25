@@ -63,6 +63,7 @@ async def list_incidents(
     status: Annotated[list[Status] | None, Query()] = None,
     severity: Annotated[list[Severity] | None, Query()] = None,
     pipeline_id: uuid.UUID | None = None,
+    team_id: uuid.UUID | None = None,
     cause_category_id: int | None = None,
     assignee_id: uuid.UUID | None = None,
     resolved_by_id: uuid.UUID | None = None,
@@ -76,7 +77,7 @@ async def list_incidents(
 ) -> IncidentPage:
     p = search_svc.Params(
         q=q, sort=sort, limit=limit, cursor=cursor, status=status or [], severity=severity or [],
-        pipeline_id=pipeline_id, cause_category_id=cause_category_id, assignee_id=assignee_id,
+        pipeline_id=pipeline_id, team_id=team_id, cause_category_id=cause_category_id, assignee_id=assignee_id,
         resolved_by_id=resolved_by_id, reporter_id=reporter_id, environment=environment, tag=tag,
         failed_from=failed_from, failed_to=failed_to,
     )  # fmt: skip

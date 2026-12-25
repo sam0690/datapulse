@@ -248,3 +248,21 @@ async def test_viewers_can_list_and_anonymous_cannot(
     assert (await client.get(BASE)).status_code == 401
     await login(client, make_user, "viewer")
     assert (await client.get(BASE)).status_code == 200
+
+
+async def test_team_filter_follows_the_pipeline_owner(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    await login(client, make_user, "lead")
+    team = (
+        await client.post("/api/v1/teams", json={"name": f"team-{uuid.uuid4().hex[:8]}"})
+    ).json()
+    owned = (
+        await client.post(
+            "/api/v1/pipelines",
+            json={"name": f"pl-{uuid.uuid4().hex[:8]}", "owner_team_id": team["id"]},
+        )
+    ).json()
+    a = await mk(client, owned, 2)
+    await mk(client, await pl(client), 1)
+    assert await keys(client, team_id=team["id"]) == [a["key"]]

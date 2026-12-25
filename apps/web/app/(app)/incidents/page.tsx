@@ -11,10 +11,8 @@ import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { api } from "@/lib/api/client";
 import type { IncidentStatus, Severity } from "@/lib/api/types";
 import { useDebounced } from "@/lib/hooks";
-import { SEVERITIES, SEVERITY_LABEL, STATUS_LABEL, STATUSES, formatTime } from "@/lib/incidents";
+import { OPEN_STATES, SEVERITIES, SEVERITY_LABEL, STATUS_LABEL, STATUSES, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
-
-const OPEN_STATES: IncidentStatus[] = ["open", "investigating", "mitigated", "reopened"];
 
 function IncidentsInner() {
   const me = useMe();
@@ -22,7 +20,10 @@ function IncidentsInner() {
   const initialPipeline = params.get("pipeline") ?? "";
   const initialSeverity = (["sev1", "sev2", "sev3", "sev4"].includes(params.get("severity") ?? "") ? params.get("severity") : "") as "" | Severity;
   const [q, setQ] = React.useState("");
-  const [status, setStatus] = React.useState<"" | "active" | IncidentStatus>(initialPipeline ? "" : "active");
+  const [status, setStatus] = React.useState<"" | "active" | IncidentStatus>(
+    // A pipeline link shows its whole history; dashboard links ask for open ones only, to match their counts.
+    initialPipeline && !initialSeverity && params.get("status") !== "active" ? "" : "active",
+  );
   const [severity, setSeverity] = React.useState<"" | Severity>(initialSeverity);
   const [pipelineId, setPipelineId] = React.useState(initialPipeline);
   const [mine, setMine] = React.useState(false);

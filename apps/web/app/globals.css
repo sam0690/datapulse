@@ -122,6 +122,31 @@ body {
   transform: none;
 }
 
+/* Dashboard-only look (ADR 0001, amendment). Utilities resolve to var(--…), so shared components follow. */
+body:has(.dash) {
+  background: #f3f5f8;
+}
+.dash {
+  --ink: #101828;
+  --muted: #475467;
+  --surface: #f2f4f7;
+  --line: rgb(16 24 40 / 0.12);
+  --resolved: #199e70; /* second chart series; validated against --action */
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  color: var(--ink);
+}
+/* In a layer, so border-t-* and hover:border-* utilities can still override. */
+@layer components {
+  .dash-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.06);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
