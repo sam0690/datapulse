@@ -1,6 +1,8 @@
 """Pulls who is on which shift from the roster app. The roster wins over manual edits.
 
-A roster shift type is matched to the shift template of the same name, so their hours must agree."""
+A roster shift type is matched to the shift template of the same name, so their hours must agree.
+When nobody is rostered on morning or on evening, the other one's people cover that date.
+A shift without a primary gets the first of its people in the roster's order."""
 
 import json
 import uuid
@@ -21,6 +23,7 @@ from app.modules.shifts.models import ShiftAssignment, ShiftInstance, ShiftTempl
 from app.modules.users.models import User
 
 SHIFT_TYPES = {"morning", "day", "evening", "night"}  # "off" and "leave" assign nobody
+COVER = (("morning", "evening"), ("evening", "morning"))  # (empty shift, who covers it)
 AHEAD = timedelta(days=14)
 TIMEOUT = 20
 
@@ -79,13 +82,17 @@ async def apply(s: AsyncSession, employees: Rows, rows: Rows, now: datetime) -> 
     user_of = {email.lower(): uid for email, uid in users.all()}
 
     dates: set[date] = set()
-    wanted: defaultdict[tuple[str, date], set[int]] = defaultdict(set)
+    wanted: defaultdict[tuple[str, date], dict[int, None]] = defaultdict(dict)  # ordered
     for row in rows:
         day = date.fromisoformat(row["date"])
         if row["shift_type"] in SHIFT_TYPES:
             # a date with no worked shift is not generated yet (leave can precede it): leave it alone
             dates.add(day)
-            wanted[row["shift_type"], day].add(row["employee"])
+            wanted[row["shift_type"], day][row["employee"]] = None
+    for day in dates:
+        for empty, other in COVER:
+            if (empty, day) not in wanted and (other, day) in wanted:
+                wanted[empty, day] = wanted[other, day]
 
     templates = (await s.scalars(select(ShiftTemplate).where(ShiftTemplate.is_active))).all()
     result.missing_shifts = {kind for kind, _ in wanted} - {t.name.lower() for t in templates}
@@ -108,9 +115,7 @@ async def apply(s: AsyncSession, employees: Rows, rows: Rows, now: datetime) -> 
             day = shift.starts_at.astimezone(zone).date()
             if day > last or day not in dates:
                 continue
-            if await _assign(
-                s, shift.id, wanted.get((kind, day), set()), email_of, user_of, result
-            ):
+            if await _assign(s, shift.id, wanted.get((kind, day), {}), email_of, user_of, result):
                 result.changed += 1
     return result
 
@@ -118,7 +123,7 @@ async def apply(s: AsyncSession, employees: Rows, rows: Rows, now: datetime) -> 
 async def _assign(
     s: AsyncSession,
     shift_id: uuid.UUID,
-    rostered: set[int],
+    rostered: dict[int, None],
     email_of: dict[int, str],
     user_of: dict[str, uuid.UUID],
     result: Result,
@@ -133,19 +138,19 @@ async def _assign(
 
     ids: set[uuid.UUID] = set()
     unknown = False
+    first: uuid.UUID | None = None
     for employee in rostered:
         email = email_of.get(employee, "")
         if uid := user_of.get(email):
             ids.add(uid)
+            first = first or uid
         else:
             unknown = True
             result.unmatched.add(email or f"employee {employee}")
     if unknown:  # keep those the roster cannot name; one of them may be the unmatched person
         ids |= before - {user_of[e] for e in email_of.values() if e in user_of}
 
-    new_primary = primary if primary in ids else None
-    if new_primary is None and len(rostered) == 1 and not unknown:
-        new_primary = next(iter(ids))
+    new_primary = primary if primary in ids else first
     if ids == before and new_primary == primary:
         return False
     await service.set_assignments(s, shift_id, list(ids), new_primary)

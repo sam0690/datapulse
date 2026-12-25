@@ -66,8 +66,8 @@ async def test_apply(make_user: UserFactory) -> None:
         assert result.unmatched == {"stranger@example.com"}
         assert await on(9) == {bob.id: True}
         assert await on(10) == {ann.id: True}
-        assert await on(11) == {ann.id: False, bob.id: False}
-        assert await on(12) == {ann.id: False, cat.id: False}  # bob is off the roster
+        assert await on(11) == {ann.id: True, bob.id: False}
+        assert await on(12) == {ann.id: True, cat.id: False}  # bob is off the roster
         assert await on(13) == {bob.id: True}  # no rows for that date
         assert await on(14) == {ann.id: True}
 
@@ -75,6 +75,43 @@ async def test_apply(make_user: UserFactory) -> None:
         again = await roster.apply(s, employees, rows, NOW)
         assert again.changed == 0
         assert await on(11) == {ann.id: False, bob.id: True}  # the lead's pick survives
+
+
+async def test_morning_and_evening_cover_each_other(make_user: UserFactory) -> None:
+    ann, bob = await make_user("monitor"), await make_user("monitor")
+    employees = [{"id": 1, "email": ann.email}, {"id": 2, "email": bob.email}]
+
+    def row(day: int, kind: str, employee: int) -> dict[str, Any]:
+        return {"date": f"2027-03-{day:02}", "shift_type": kind, "employee": employee}
+
+    async with SessionLocal() as s:  # never committed
+        templates = {
+            name: ShiftTemplate(
+                name=name,
+                start_time=time(start),
+                end_time=time(start + 4),
+                timezone="Asia/Kathmandu",
+                days_of_week=[1, 2, 3, 4, 5, 6, 7],
+            )
+            for name, start in (("Morning", 6), ("Day", 10), ("Evening", 14))
+        }
+        s.add_all(templates.values())
+        await s.flush()
+
+        async def on(name: str, dom: int) -> dict[uuid.UUID, bool]:
+            q = (
+                select(ShiftAssignment, ShiftInstance.starts_at)
+                .join(ShiftInstance, ShiftInstance.id == ShiftAssignment.shift_instance_id)
+                .where(ShiftInstance.template_id == templates[name].id)
+            )
+            return {a.user_id: a.is_primary for a, at in await s.execute(q) if at.day == dom}
+
+        rows = [row(11, "morning", 2), row(11, "morning", 1), row(12, "evening", 1)]
+        await roster.apply(s, employees, rows, NOW)
+        assert await on("Morning", 11) == {bob.id: True, ann.id: False}  # roster order
+        assert await on("Evening", 11) == {bob.id: True, ann.id: False}
+        assert await on("Morning", 12) == {ann.id: True}
+        assert await on("Day", 11) == {} == await on("Day", 12)
 
 
 def test_fetch_refuses_a_failed_login(monkeypatch: Any) -> None:
