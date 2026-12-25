@@ -38,7 +38,7 @@ export function Card<T>({
   return (
     <section aria-label={title} data-testid={testId} className={cn("dash-card min-w-0 p-5", className)}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg">{title}</h2>
+        <h2 className="text-xl">{title}</h2>
         {aside}
       </div>
       {isError && <div className="mb-3"><LoadError retry={() => void refetch()} /></div>}
@@ -83,7 +83,7 @@ export function Trend({ points: days }: { points: { day: string; incidents: numb
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
         <div className="flex gap-4">{key("bg-action", "Incidents")}{key("bg-[var(--resolved)]", "Resolved")}</div>
-        <span aria-live="polite" className="font-mono text-ink">
+        <span aria-live="polite" className="text-ink">
           {sel ? `${unit === "week" ? "Week of " : ""}${label(sel.day)}: ${sel.incidents} incidents, ${sel.resolved} resolved` : `Peak ${max} per ${unit}`}
         </span>
       </div>
@@ -120,7 +120,7 @@ export function Bars({ rows }: { rows: { label: string; value: number; href?: st
           <div className="mb-1 flex items-baseline gap-2">
             {r.href ? <Link href={r.href} className="link truncate">{r.label}</Link> : <span className="truncate">{r.label}</span>}
             {r.note && <span className="ml-auto whitespace-nowrap text-xs text-muted">{r.note}</span>}
-            <span className={cn("font-mono font-medium", !r.note && "ml-auto")}>{r.value}</span>
+            <span className={cn("font-medium", !r.note && "ml-auto")}>{r.value}</span>
           </div>
           <span aria-hidden className="block h-1.5 rounded-full bg-surface">
             <span className="block h-full rounded-full bg-action" style={{ width: `${(r.value / max) * 100}%` }} />

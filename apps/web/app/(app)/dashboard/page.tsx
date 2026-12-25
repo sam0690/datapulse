@@ -72,10 +72,10 @@ export default function Dashboard() {
     `/incidents?${new URLSearchParams({ status: "active", ...extra, ...(pipeline ? { pipeline } : {}) })}`;
 
   return (
-    <div className="dash">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl">Dashboard</h1>
+          <h1 className="text-4xl">Dashboard</h1>
           <p className="mt-1 text-sm text-muted">
             {s ? `${open} open · ${s.open_by_severity.sev1 ?? 0} Sev 1 · today ${s.today} · last 7 days ${s.last_7d} · last 30 days ${s.last_30d}` : summary.isError ? "Figures unavailable" : "Loading figures…"}
           </p>
@@ -107,7 +107,7 @@ export default function Dashboard() {
           const n = s?.open_by_severity[sev];
           return (
             <Link key={sev} href={incidentsHref({ severity: sev })} className={cn("dash-card border-t-4 p-4 hover:border-x-action hover:border-b-action", n ? SEV_TONE[sev] : "text-muted")}>
-              <span className="block font-mono text-[40px] font-medium leading-none tabular-nums" data-testid={`open-${sev}`}>{n ?? "–"}</span>
+              <span className="block text-3xl font-medium leading-none tabular-nums" data-testid={`open-${sev}`}>{n ?? "–"}</span>
               <span className="mt-2 block text-sm font-medium text-ink">Open {SEVERITY_LABEL[sev]}</span>
             </Link>
           );
@@ -135,7 +135,7 @@ export default function Dashboard() {
                       </span>
                     </span>
                     <StatusPill status={i.status} />
-                    <span className="ml-auto w-24 text-right font-mono text-sm text-muted" title="Time since failure">
+                    <span className="ml-auto w-24 text-right text-sm text-muted" title="Time since failure">
                       {formatDuration((Date.now() - Date.parse(i.failed_at)) / 1000)}
                     </span>
                   </Link>
@@ -213,7 +213,7 @@ export default function Dashboard() {
           ] as [string, React.ReactNode, string?][]).map(([k, v, note]) => (
             <div key={k}>
               <dt className="text-sm text-muted">{k}</dt>
-              <dd className="m-0 font-mono text-lg font-medium tabular-nums sm:text-2xl">{v ?? (summary.isError ? "–" : <Skeleton className="h-8 w-20" />)}</dd>
+              <dd className="m-0 text-2xl font-medium tabular-nums">{v ?? (summary.isError ? "–" : <Skeleton className="h-8 w-20" />)}</dd>
               {note && <dd className="m-0 text-xs text-muted">{note}</dd>}
             </div>
           ))}
@@ -235,6 +235,6 @@ export default function Dashboard() {
           </Card>
         </div>
       </section>
-    </div>
+    </>
   );
 }

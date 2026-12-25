@@ -16,7 +16,3 @@ Deliberate deviations from the skill, because this is a dense internal app, not 
 - No hero, scenes, shader effects or photographs inside the app. The login page shows the real product (the Similar incidents panel) instead.
 - The skill's page gate (`gate.mjs`) targets marketing pages and is not run against the app. Its tokens, nav rules, forms recipe and accessibility rules are followed.
 - Header: fixed, opaque, 1px hairline, no blur or shadow; one list in `lib/nav.ts` drives header, mobile sheet and command palette.
-
-## Amendment 2026-12-25: dashboard look
-
-The dashboard alone uses a grey ground, white cards, 8/10/14 px radius, darker ink and a second chart colour (`--resolved`), at the owner's request. All of it is scoped to `.dash` in `globals.css`. Other pages keep the deal above.
