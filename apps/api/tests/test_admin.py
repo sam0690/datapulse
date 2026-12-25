@@ -1,8 +1,11 @@
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from httpx import AsyncClient
+from sqlalchemy import text
 
+from app.core.db import SessionLocal
 from tests.conftest import UserFactory
 
 API = "/api/v1/admin"
@@ -101,3 +104,48 @@ async def test_audit_log_filters_and_pages(client: AsyncClient, make_user: UserF
     assert (
         await client.get(f"{API}/audit-log", params={"actor_id": str(admin.id), "action": "%"})
     ).json()["items"] == []  # no wildcard injection
+
+
+async def test_delete_user(client: AsyncClient, make_user: UserFactory) -> None:
+    fresh, busy = await make_user("monitor"), await make_user("monitor")
+    admin = await login(client, make_user, "admin")
+    made = await client.post(
+        "/api/v1/shift-templates",
+        json={"name": f"Del {uuid.uuid4().hex[:6]}", "start_time": "09:00", "end_time": "10:00"},
+    )
+    now = datetime.now(UTC)
+    shifts = (
+        await client.get(
+            "/api/v1/shifts",
+            params={"from": now.isoformat(), "to": (now + timedelta(days=7)).isoformat()},
+        )
+    ).json()
+    shift = [x for x in shifts if x["template_id"] == made.json()["id"]][-1]["id"]
+    body = {"user_ids": [str(fresh.id), str(busy.id)], "primary_id": str(fresh.id)}
+    assert (await client.put(f"/api/v1/shifts/{shift}/assignments", json=body)).is_success
+    async with SessionLocal() as s, s.begin():
+        await s.execute(
+            text("INSERT INTO handovers (key, from_shift_id, from_user_id) VALUES (:k, :s, :u)"),
+            {"k": f"D-{uuid.uuid4().hex[:8]}", "s": shift, "u": busy.id},
+        )
+
+    async def assigned(user_id: uuid.UUID) -> int:
+        async with SessionLocal() as s:
+            q = text("SELECT count(*) FROM shift_assignments WHERE user_id = :u")
+            return int(await s.scalar(q, {"u": user_id}))
+
+    assert (await client.delete(f"/api/v1/users/{admin.id}")).status_code == 409
+    assert (await client.delete(f"/api/v1/users/{busy.id}")).status_code == 409
+    assert await assigned(busy.id) == 1  # a refused delete leaves their shifts
+    assert (await client.delete(f"/api/v1/users/{fresh.id}")).status_code == 204
+    assert await assigned(fresh.id) == 0
+    assert (await client.get(f"/api/v1/users/{fresh.id}")).status_code == 404
+
+    # other shift tests count the seeded templates
+    async with SessionLocal() as s, s.begin():
+        await s.execute(text("DELETE FROM handovers WHERE from_shift_id = :s"), {"s": shift})
+    url = f"/api/v1/shift-templates/{made.json()['id']}"
+    assert (await client.delete(url)).status_code == 204
+
+    await login(client, make_user, "lead")
+    assert (await client.delete(f"/api/v1/users/{busy.id}")).status_code == 403

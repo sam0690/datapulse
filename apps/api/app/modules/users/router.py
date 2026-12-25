@@ -14,6 +14,7 @@ from app.core.rbac import AdminUser, require_role
 from app.core.security import hash_password
 from app.modules.auth.deps import CurrentUser, Session
 from app.modules.auth.service import end_sessions
+from app.modules.shifts.models import ShiftAssignment
 from app.modules.users.models import RefreshToken, Role, User, UserRole
 from app.modules.users.schemas import InviteIn, InviteOut, RolesIn, UserOut, UserPatch
 
@@ -129,6 +130,23 @@ async def patch_user(
                 before=before, after=data)  # fmt: skip
     await s.commit()
     return await _out(s, u)
+
+
+@router.delete("/{user_id}", status_code=204)
+async def delete_user(user_id: uuid.UUID, s: Session, request: Request, me: AdminUser) -> None:
+    u = await _get(s, user_id)
+    if u.id == me.id:
+        raise HTTPException(409, "You cannot delete yourself")
+    before = {"email": u.email, "full_name": u.full_name, "roles": (await _out(s, u)).roles}
+    await s.execute(delete(ShiftAssignment).where(ShiftAssignment.user_id == u.id))
+    try:
+        # roles, sessions and notifications cascade; anything else that names them blocks it
+        await s.execute(delete(User).where(User.id == u.id))
+    except IntegrityError:
+        raise HTTPException(409, "This user has history. Deactivate them instead.") from None
+    await audit(s, request, actor_id=me.id, action="delete", entity_type="user", entity_id=user_id,
+                before=before)  # fmt: skip
+    await s.commit()
 
 
 @router.put("/{user_id}/roles", response_model=UserOut)

@@ -53,6 +53,14 @@ export default function AdminUsers() {
     else setMsg("Could not reset the password.");
   }
 
+  async function onDelete(id: string, name: string) {
+    if (!(await ask({ title: `Delete ${name}?`, body: "This is permanent. It also removes them from all shifts, past ones included.", action: "Delete" }))) return;
+    setMsg("");
+    const r = await api.DELETE("/api/v1/users/{user_id}", { params: { path: { user_id: id } } });
+    if (!r.response.ok) setMsg(r.response.status === 409 ? `${name} has history (incidents, tasks, handovers or similar), so they cannot be deleted. Deactivate them instead.` : "Could not delete the user.");
+    void refresh();
+  }
+
   if (!hasRole(me.roles, "admin")) return <p>This page is for admins.</p>;
 
   async function onInvite(e: React.FormEvent) {
@@ -153,6 +161,11 @@ export default function AdminUsers() {
                     {u.id !== me.id && (
                       <Button size="sm" variant="secondary" onClick={() => void onReset(u.id, u.email)}>
                         Reset password
+                      </Button>
+                    )}
+                    {u.id !== me.id && (
+                      <Button size="sm" variant="secondary" onClick={() => void onDelete(u.id, u.full_name)}>
+                        Delete
                       </Button>
                     )}
                   </div>
