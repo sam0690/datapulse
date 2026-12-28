@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DataPulse web
 
-## Getting Started
+Next.js (App Router), React Query and a typed API client. Run it with `make dev-up` from the repository root.
 
-First, run the development server:
+## Where things go
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+app/                      routes: page state and layout, using feature hooks
+features/<area>/
+  service.ts              one function per endpoint; the only place that calls the API
+  hooks.ts                React Query: reading, caching, refreshing after a change
+  components/             components of that area
+components/ui, shell      shared UI and the app frame
+lib/api/paths.ts          apiPaths: every API path
+lib/api/query-keys.ts     queryKeys: every React Query key
+lib/api/schema.d.ts       generated from the API by `pnpm gen:api`; do not edit
+lib/                      helpers without data access (formatting, roles, realtime socket)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A request flows one way: component, hook, service, API. A component may call a service directly when nothing needs caching or refreshing.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Adding an endpoint
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Run `pnpm gen:api`, then add the path to `apiPaths`. A path the API does not have fails `pnpm typecheck`.
+2. Add a function to the area's `service.ts`. It returns the raw `{ data, error, response }`.
+3. Add a hook with a key from `queryKeys`. After a change, the hook refreshes what it affects.
+4. Use the hook in the component. Messages, confirm dialogs and navigation stay there.
 
-## Learn More
+`pnpm lint` rejects API calls outside services and API paths outside `lib/api`.
 
-To learn more about Next.js, take a look at the following resources:
+Requests do not throw on HTTP errors. Use `unwrap` when the screen should show an error state, and `problemDetail` for the API's own message.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Checks
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm e2e`. `make ci` runs everything.
