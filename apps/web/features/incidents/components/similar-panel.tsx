@@ -1,15 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/ui/markdown";
 import { StatusPill } from "@/components/ui/pills";
-import { api } from "@/lib/api/client";
 import type { SimilarIncident } from "@/lib/api/types";
 import { useDebounced } from "@/lib/hooks";
 import { FIX_LABEL } from "@/lib/incidents";
+
+import { useSimilarIncidents } from "../hooks";
 
 export type Picked = { key: string; score: number } | null;
 
@@ -31,19 +31,7 @@ export function SimilarPanel({
   const dTitle = useDebounced(title.trim(), 400);
   const ready = !!pipelineId && dError.length >= 8;
 
-  const q = useQuery({
-    queryKey: ["similar", pipelineId, dError, dTitle],
-    enabled: ready,
-    staleTime: 60_000,
-    placeholderData: (prev) => prev,
-    queryFn: async () => {
-      const r = await api.POST("/api/v1/incidents/similar", {
-        body: { pipeline_id: pipelineId, error_message: dError, title: dTitle || null },
-      });
-      if (!r.data) throw new Error("similar failed");
-      return r.data;
-    },
-  });
+  const q = useSimilarIncidents(pipelineId, dError, dTitle, ready);
 
   return (
     <aside aria-label="Similar incidents" className="rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-[calc(var(--nav)+24px)]">

@@ -1,6 +1,5 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -8,10 +7,11 @@ import * as React from "react";
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
-import { api } from "@/lib/api/client";
+import { useIncidentList } from "@/features/incidents/hooks";
+import { usePipelineOptions } from "@/features/pipelines/hooks";
 import type { IncidentStatus, Severity } from "@/lib/api/types";
 import { useDebounced } from "@/lib/hooks";
-import { OPEN_STATES, SEVERITIES, SEVERITY_LABEL, STATUS_LABEL, STATUSES, formatTime } from "@/lib/incidents";
+import { SEVERITIES, SEVERITY_LABEL, STATUS_LABEL, STATUSES, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
 
 function IncidentsInner() {
@@ -30,33 +30,8 @@ function IncidentsInner() {
   const [sort, setSort] = React.useState<"newest" | "oldest" | "severity" | "relevance">("newest");
   const dq = useDebounced(q, 250);
 
-  const pipelines = useQuery({
-    queryKey: ["pipelines", "picker"],
-    queryFn: async () => (await api.GET("/api/v1/pipelines", { params: { query: { limit: 200 } } })).data?.items ?? [],
-  });
-  const list = useInfiniteQuery({
-    queryKey: ["incidents", dq, status, severity, pipelineId, mine, sort],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) => {
-      const r = await api.GET("/api/v1/incidents", {
-        params: {
-          query: {
-            q: dq || undefined,
-            status: status === "active" ? OPEN_STATES : status ? [status] : undefined,
-            severity: severity ? [severity] : undefined,
-            pipeline_id: pipelineId || undefined,
-            assignee_id: mine ? me.id : undefined,
-            sort: dq || sort !== "relevance" ? sort : "newest",
-            limit: 50,
-            cursor: pageParam,
-          },
-        },
-      });
-      if (!r.data) throw new Error("Could not load incidents");
-      return r.data;
-    },
-    getNextPageParam: (p) => p.next_cursor ?? undefined,
-  });
+  const pipelines = usePipelineOptions();
+  const list = useIncidentList({ q: dq, status, severity, pipelineId, mine, sort }, me.id);
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const sel = "h-10 rounded-sm border border-ink/30 bg-bg px-3 text-sm hover:border-ink";
 

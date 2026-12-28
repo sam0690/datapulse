@@ -1,24 +1,20 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
-import { api } from "@/lib/api/client";
 import type { Attachment, Incident } from "@/lib/api/types";
-import { ACCEPT, mb, uploadFile } from "@/lib/attachments";
 import { formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
 
+import { ACCEPT, mb } from "../files";
+import { useAttachmentActions, useAttachments, useThumbnail } from "../hooks";
+import { attachmentService, uploadFile } from "../service";
+
 function Thumb({ a }: { a: Attachment }) {
-  const url = useQuery({
-    queryKey: ["att-thumb", a.id],
-    enabled: a.has_thumbnail && a.scan_status === "clean",
-    staleTime: 4 * 60_000,
-    queryFn: async () => (await api.GET("/api/v1/attachments/{attachment_id}/download", { params: { path: { attachment_id: a.id }, query: { thumb: "1" } } })).data?.url,
-  });
+  const url = useThumbnail(a);
   return url.data ? (
     // eslint-disable-next-line @next/next/no-img-element -- presigned storage URL, not optimisable
     <img src={url.data} alt={`Preview of ${a.filename}`} className="size-16 rounded-sm border border-line object-cover" />
@@ -32,21 +28,13 @@ function Thumb({ a }: { a: Attachment }) {
 export function AttachmentsTab({ inc }: { inc: Incident }) {
   const ask = useConfirm();
   const me = useMe();
-  const qc = useQueryClient();
   const canWrite = hasRole(me.roles, "monitor");
   const [msg, setMsg] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const input = React.useRef<HTMLInputElement>(null);
 
-  const list = useQuery({
-    queryKey: ["incident-attachments", inc.id],
-    queryFn: async () => (await api.GET("/api/v1/attachments", { params: { query: { entity_type: "incident", entity_id: inc.id } } })).data ?? [],
-    refetchInterval: (q) => (q.state.data?.some((a) => a.scan_status === "pending") ? 3000 : false), // wait for the worker's check
-  });
-  const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["incident-attachments", inc.id] });
-    void qc.invalidateQueries({ queryKey: ["incident-timeline", inc.key] });
-  };
+  const list = useAttachments(inc.id);
+  const { refresh, remove } = useAttachmentActions(inc);
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -60,12 +48,8 @@ export function AttachmentsTab({ inc }: { inc: Incident }) {
     setBusy(false);
     refresh();
   }
-  const del = useMutation({
-    mutationFn: async (id: string) => api.DELETE("/api/v1/attachments/{attachment_id}", { params: { path: { attachment_id: id } } }),
-    onSuccess: refresh,
-  });
   async function open(a: Attachment) {
-    const r = await api.GET("/api/v1/attachments/{attachment_id}/download", { params: { path: { attachment_id: a.id } } });
+    const r = await attachmentService.download(a.id);
     if (r.data) window.open(r.data.url, "_blank", "noopener");
   }
 
@@ -96,7 +80,7 @@ export function AttachmentsTab({ inc }: { inc: Incident }) {
               Open file
             </Button>
             {canWrite && (
-              <button type="button" className="text-sm text-muted underline hover:text-ink" onClick={async () => (await ask({ title: `Remove ${a.filename}?`, action: "Remove" })) && del.mutate(a.id)}>
+              <button type="button" className="text-sm text-muted underline hover:text-ink" onClick={async () => (await ask({ title: `Remove ${a.filename}?`, action: "Remove" })) && remove.mutate(a.id)}>
                 Remove
               </button>
             )}

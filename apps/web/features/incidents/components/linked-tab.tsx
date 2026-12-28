@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import * as React from "react";
 
@@ -10,12 +9,12 @@ import { useConfirm } from "@/components/ui/confirm";
 import { Field } from "@/components/ui/field";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { Select } from "@/components/ui/select";
-import { api } from "@/lib/api/client";
 import type { Incident } from "@/lib/api/types";
+import { problemDetail } from "@/lib/api/unwrap";
 import { PRIORITY_LABEL } from "@/lib/tasks";
 import { hasRole } from "@/lib/roles";
 
-import type { Problem } from "./use-incident";
+import { useFollowUpTask, useIncidentFamily, useIncidentLinking, useIncidentLinks, useIncidentTasks } from "../hooks";
 
 const TYPES = [
   ["recurrence_of", "Is a recurrence of"],
@@ -31,59 +30,37 @@ const label = (t: string, dir: string) =>
 export function LinkedTab({ inc }: { inc: Incident }) {
   const ask = useConfirm();
   const me = useMe();
-  const qc = useQueryClient();
   const canWrite = hasRole(me.roles, "monitor");
   const [to, setTo] = React.useState("");
   const [type, setType] = React.useState<(typeof TYPES)[number][0]>("recurrence_of");
   const [msg, setMsg] = React.useState("");
 
-  const links = useQuery({
-    queryKey: ["incident-links", inc.key],
-    queryFn: async () => (await api.GET("/api/v1/incidents/{key}/links", { params: { path: { key: inc.key } } })).data ?? [],
-  });
-  const family = useQuery({
-    queryKey: ["incident-family", inc.key, inc.recurrence_count],
-    queryFn: async () => (await api.GET("/api/v1/incidents/{key}/family", { params: { path: { key: inc.key } } })).data,
-  });
-  const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["incident", inc.key] });
-    void qc.invalidateQueries({ queryKey: ["incident-links", inc.key] });
-    void qc.invalidateQueries({ queryKey: ["incident-family", inc.key] });
-    void qc.invalidateQueries({ queryKey: ["incident-timeline", inc.key] });
-    void qc.invalidateQueries({ queryKey: ["incidents"] });
-  };
-  const add = useMutation({
-    mutationFn: async () => api.POST("/api/v1/incidents/{key}/links", { params: { path: { key: inc.key } }, body: { to_key: to.trim(), link_type: type } }),
-    onSuccess: (r) => {
-      if (r.response.ok) {
-        setTo("");
-        setMsg("");
-        refresh();
-      } else setMsg(((r.error as Problem)?.detail ?? "Could not link.") + "");
-    },
-  });
-  const del = useMutation({
-    mutationFn: async (id: string) => api.DELETE("/api/v1/incidents/{key}/links/{link_id}", { params: { path: { key: inc.key, link_id: id } } }),
-    onSuccess: refresh,
-  });
+  const links = useIncidentLinks(inc.key);
+  const family = useIncidentFamily(inc);
+  const linking = useIncidentLinking(inc.key);
+  const add = () =>
+    linking.add.mutate({ to_key: to.trim(), link_type: type }, {
+      onSuccess: (r) => {
+        if (r.response.ok) {
+          setTo("");
+          setMsg("");
+        } else setMsg(problemDetail(r.error, "Could not link."));
+      },
+    });
 
-  const tasks = useQuery({
-    queryKey: ["incident-tasks", inc.key],
-    queryFn: async () => (await api.GET("/api/v1/incidents/{key}/tasks", { params: { path: { key: inc.key } } })).data ?? [],
-  });
+  const tasks = useIncidentTasks(inc.key);
   const [fu, setFu] = React.useState("");
   const [fuMsg, setFuMsg] = React.useState("");
-  const followUp = useMutation({
-    mutationFn: async () => api.POST("/api/v1/incidents/{key}/follow-up-task", { params: { path: { key: inc.key } }, body: { title: fu.trim() || null } }),
-    onSuccess: (r) => {
-      if (r.response.ok) {
-        setFu("");
-        setFuMsg("");
-        void qc.invalidateQueries({ queryKey: ["incident-tasks", inc.key] });
-        void qc.invalidateQueries({ queryKey: ["board"] });
-      } else setFuMsg("Could not create the follow-up task.");
-    },
-  });
+  const followUp = useFollowUpTask(inc.key);
+  const addFollowUp = () =>
+    followUp.mutate(fu.trim() || null, {
+      onSuccess: (r) => {
+        if (r.response.ok) {
+          setFu("");
+          setFuMsg("");
+        } else setFuMsg("Could not create the follow-up task.");
+      },
+    });
 
   return (
     <div className="max-w-3xl space-y-10">
@@ -101,7 +78,7 @@ export function LinkedTab({ inc }: { inc: Incident }) {
           {tasks.data?.length === 0 && <li className="py-3 text-muted">No tasks linked to this incident.</li>}
         </ul>
         {canWrite && (
-          <form onSubmit={(e) => { e.preventDefault(); followUp.mutate(); }} className="flex flex-wrap items-end gap-3">
+          <form onSubmit={(e) => { e.preventDefault(); addFollowUp(); }} className="flex flex-wrap items-end gap-3">
             <Field label="Follow-up title (optional)" value={fu} onChange={(e) => setFu(e.target.value)} className="w-96" />
             <Button type="submit" size="sm" disabled={followUp.isPending}>Create follow-up task</Button>
             <p role="status" className="text-sm text-sev1">{fuMsg}</p>
@@ -140,7 +117,7 @@ export function LinkedTab({ inc }: { inc: Incident }) {
               <span className="min-w-0 flex-1 truncate">{l.other.title}</span>
               {l.similarity_score != null && <span className="text-sm text-muted">{Math.round(l.similarity_score * 100)}% match</span>}
               {canWrite && (
-                <button type="button" className="text-sm text-muted underline hover:text-ink" onClick={async () => (await ask({ title: "Remove this link?", action: "Remove" })) && del.mutate(l.id)}>
+                <button type="button" className="text-sm text-muted underline hover:text-ink" onClick={async () => (await ask({ title: "Remove this link?", action: "Remove" })) && linking.remove.mutate(l.id)}>
                   Remove
                 </button>
               )}
@@ -154,7 +131,7 @@ export function LinkedTab({ inc }: { inc: Incident }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (to.trim()) add.mutate();
+            if (to.trim()) add();
           }}
           className="grid max-w-xl gap-4"
         >
@@ -166,7 +143,7 @@ export function LinkedTab({ inc }: { inc: Incident }) {
           </Select>
           <Field label="Earlier incident key, e.g. INC-1002" value={to} onChange={(e) => setTo(e.target.value)} />
           <div className="flex items-center gap-4">
-            <Button type="submit" disabled={add.isPending || !to.trim()}>Link incident</Button>
+            <Button type="submit" disabled={linking.add.isPending || !to.trim()}>Link incident</Button>
             <p role="status" className="text-sm text-sev1">{msg}</p>
           </div>
         </form>

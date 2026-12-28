@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
@@ -9,12 +8,12 @@ import { useConfirm } from "@/components/ui/confirm";
 import { Markdown } from "@/components/ui/markdown";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/client";
+import { useCauses } from "@/features/causes/hooks";
 import type { Incident, IncidentLink } from "@/lib/api/types";
 import { FIX_LABEL, FIX_TYPES } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
 
-import type { Result } from "./use-incident";
+import { useIncidentLinks, type Result } from "../hooks";
 
 export function RootCauseTab({
   inc,
@@ -31,10 +30,7 @@ export function RootCauseTab({
   const [editing, setEditing] = React.useState(false);
   const [msg, setMsg] = React.useState("");
 
-  const links = useQuery({
-    queryKey: ["incident-links", inc.key],
-    queryFn: async () => (await api.GET("/api/v1/incidents/{key}/links", { params: { path: { key: inc.key } } })).data ?? [],
-  });
+  const links = useIncidentLinks(inc.key);
   const parent: IncidentLink | undefined = links.data?.find((l) => l.link_type === "recurrence_of" && l.direction === "outgoing");
 
   async function reuse() {
@@ -109,11 +105,7 @@ export function RootCauseTab({
 }
 
 function EditCause({ inc, patch, onDone }: { inc: Incident; patch: (b: Record<string, unknown>) => Promise<Result>; onDone: () => void }) {
-  const causes = useQuery({
-    queryKey: ["causes"],
-    queryFn: async () => (await api.GET("/api/v1/cause-categories")).data ?? [],
-    staleTime: Infinity,
-  });
+  const causes = useCauses();
   const [v, setV] = React.useState({
     cause_category_id: inc.cause_category_id?.toString() ?? "",
     failure_reason: inc.failure_reason ?? "",

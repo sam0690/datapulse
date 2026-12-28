@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -10,18 +9,17 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { Tabs } from "@/components/ui/tabs";
-import { api } from "@/lib/api/client";
+import { AttachmentsTab } from "@/features/attachments/components/attachments-tab";
+import { LinkedTab } from "@/features/incidents/components/linked-tab";
+import { OverviewTab } from "@/features/incidents/components/overview-tab";
+import { ResolvePanel } from "@/features/incidents/components/resolve-panel";
+import { RootCauseTab } from "@/features/incidents/components/rootcause-tab";
+import { SlaTimers } from "@/features/incidents/components/sla-timers";
+import { TimelineTab } from "@/features/incidents/components/timeline-tab";
+import { useDeleteIncident, useIncident, useIncidentActions, useWatchIncident } from "@/features/incidents/hooks";
+import { problemDetail } from "@/lib/api/unwrap";
 import { TRANSITION_LABEL } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
-
-import { AttachmentsTab } from "./attachments-tab";
-import { LinkedTab } from "./linked-tab";
-import { OverviewTab } from "./overview-tab";
-import { ResolvePanel } from "./resolve-panel";
-import { RootCauseTab } from "./rootcause-tab";
-import { SlaTimers } from "./sla-timers";
-import { TimelineTab } from "./timeline-tab";
-import { useIncident, useIncidentActions } from "./use-incident";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -47,7 +45,6 @@ function Detail() {
   const ask = useConfirm();
   const router = useRouter();
   const search = useSearchParams();
-  const qc = useQueryClient();
   const inc = useIncident(key).data!;
   const actions = useIncidentActions(inc);
   const [resolving, setResolving] = React.useState(false);
@@ -57,13 +54,8 @@ function Detail() {
   const canWrite = hasRole(me.roles, "monitor");
 
   const watching = inc.watcher_ids.includes(me.id);
-  const watch = useMutation({
-    mutationFn: async () =>
-      watching
-        ? api.DELETE("/api/v1/incidents/{key}/watchers/me", { params: { path: { key } } })
-        : api.PUT("/api/v1/incidents/{key}/watchers/me", { params: { path: { key } } }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["incident", key] }),
-  });
+  const watch = useWatchIncident(key, watching);
+  const deletion = useDeleteIncident(key);
 
   async function go(to: (typeof inc)["status"]) {
     setMsg("");
@@ -75,11 +67,10 @@ function Detail() {
   async function remove() {
     if (!(await ask({ title: `Delete ${key}?`, body: "This is permanent. Its timeline, comments and attachments go too, and it disappears from handovers and linked tasks.", action: "Delete incident" }))) return;
     setMsg("");
-    const r = await api.DELETE("/api/v1/incidents/{key}", { params: { path: { key } } });
-    if (!r.response.ok) return setMsg((r.error as { detail?: string } | undefined)?.detail ?? "Could not delete the incident.");
+    const r = await deletion.remove();
+    if (!r.response.ok) return setMsg(problemDetail(r.error, "Could not delete the incident."));
     router.push("/incidents");
-    // not this incident's own queries: the page is still on screen and would flash "not found"
-    void qc.invalidateQueries({ predicate: (q) => q.queryKey[1] !== key });
+    deletion.refreshAfterRemove();
   }
 
   const allowed = (inc.allowed_transitions as (typeof inc)["status"][]).filter((s) => s !== "closed" || hasRole(me.roles, "lead"));

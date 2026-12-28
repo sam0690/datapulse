@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -11,12 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/client";
-import { FileQueue, useFileQueue } from "@/components/incidents/file-queue";
+import { FileQueue, useFileQueue } from "@/features/attachments/components/file-queue";
 import { useStages } from "@/features/docs/hooks";
+import { PipelinePicker, type PickedPipeline } from "@/features/pipelines/components/pipeline-picker";
+import { usePipelinePrefill } from "@/features/pipelines/hooks";
+import { useUsers } from "@/features/users/hooks";
 import { SEVERITIES, SEVERITY_LABEL, localInputValue } from "@/lib/incidents";
 
-import { PipelinePicker, type PickedPipeline } from "@/features/pipelines/components/pipeline-picker";
+import { useCreateIncident } from "../hooks";
+import { incidentService } from "../service";
 import { SimilarPanel, type Picked } from "./similar-panel";
 
 const schema = z.object({
@@ -41,7 +43,7 @@ const blank = (s: string) => (s.trim() === "" ? null : s.trim());
 
 export function IncidentForm() {
   const router = useRouter();
-  const qc = useQueryClient();
+  const createIncident = useCreateIncident();
   const params = useSearchParams(); // "Log again" prefill from an earlier incident
   const [status, setStatus] = React.useState("");
   const idem = React.useRef(crypto.randomUUID()); // a double click must not log twice
@@ -51,16 +53,9 @@ export function IncidentForm() {
   const [created, setCreated] = React.useState<string | null>(null); // key, once the incident exists
 
   const prefillId = params.get("pipeline_id") ?? "";
-  const prefill = useQuery({
-    queryKey: ["pipelines", "prefill", prefillId],
-    enabled: !!prefillId,
-    queryFn: async () => (await api.GET("/api/v1/pipelines/{ref}", { params: { path: { ref: prefillId } } })).data ?? null,
-  });
+  const prefill = usePipelinePrefill(prefillId);
   const [chosen, setChosen] = React.useState<PickedPipeline | null>(null);
-  const users = useQuery({
-    queryKey: ["users"],
-    queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [],
-  });
+  const users = useUsers();
 
   const {
     control,
@@ -109,15 +104,14 @@ export function IncidentForm() {
     setStatus("");
     if (created) {
       // The incident exists; this is "Retry uploads".
-      const id = (await api.GET("/api/v1/incidents/{key}", { params: { path: { key: created } } })).data?.id;
+      const id = (await incidentService.get(created)).data?.id;
       if (id && (await files.send(id))) router.push(`/incidents/${created}`);
       return;
     }
     const name = pipeline?.name;
     const title = v.title.trim() || `${name ?? "Pipeline"}: ${v.error_message.trim().split("\n")[0].slice(0, 120)}`;
-    const res = await api.POST("/api/v1/incidents", {
-      headers: { "Idempotency-Key": idem.current },
-      body: {
+    const res = await createIncident(
+      {
         pipeline_id: v.pipeline_id,
         title,
         failed_at: new Date(v.failed_at).toISOString(),
@@ -134,9 +128,9 @@ export function IncidentForm() {
         recurrence_of: picked?.key ?? null,
         recurrence_score: picked?.score ?? null,
       },
-    });
+      idem.current,
+    );
     if (res.data) {
-      await qc.invalidateQueries({ queryKey: ["incidents"] });
       setCreated(res.data.key);
       if (await files.send(res.data.id)) router.push(`/incidents/${res.data.key}`);
       else setStatus(`${res.data.key} is logged, but some files did not upload.`);

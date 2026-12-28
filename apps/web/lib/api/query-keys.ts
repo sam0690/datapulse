@@ -20,4 +20,20 @@ export const queryKeys = {
     stages: (ref?: string) => ["doc-stages", ref],
     assets: ["assets"],
   },
+  incidents: {
+    all: ["incidents"],
+    list: (...filters: (string | boolean)[]) => ["incidents", ...filters],
+    detail: (key: string) => ["incident", key],
+    timeline: (key: string) => ["incident-timeline", key],
+    links: (key: string) => ["incident-links", key],
+    family: (key: string, count?: number) => (count === undefined ? ["incident-family", key] : ["incident-family", key, count]),
+    tasks: (key: string) => ["incident-tasks", key],
+    similar: (pipelineId: string, error: string, title: string) => ["similar", pipelineId, error, title],
+  },
+  attachments: {
+    list: (entityId: string) => ["incident-attachments", entityId],
+    thumb: (id: string) => ["att-thumb", id],
+  },
+  causes: { active: ["causes"], admin: ["admin-causes"] },
+  board: { all: ["board"] },
 } as const;

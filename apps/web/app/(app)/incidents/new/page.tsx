@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { IncidentForm } from "./incident-form";
+import { IncidentForm } from "@/features/incidents/components/incident-form";
 
 export const metadata = { title: "Log incident: DataPulse" };
 

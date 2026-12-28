@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
@@ -8,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Markdown } from "@/components/ui/markdown";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/client";
+import { useUsers } from "@/features/users/hooks";
 import type { Incident, TimelineEvent } from "@/lib/api/types";
 import { STATUS_LABEL, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
+
+import { useIncidentComments, useIncidentTimeline } from "../hooks";
 
 type D = Record<string, unknown>;
 const FIELD_NAME: Record<string, string> = {
@@ -69,36 +70,24 @@ function describe(e: TimelineEvent, userName: (id: unknown) => string): React.Re
 export function TimelineTab({ inc }: { inc: Incident }) {
   const ask = useConfirm();
   const me = useMe();
-  const qc = useQueryClient();
   const [body, setBody] = React.useState("");
   const [msg, setMsg] = React.useState("");
   const canWrite = hasRole(me.roles, "monitor");
 
-  const users = useQuery({
-    queryKey: ["users"],
-    queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [],
-  });
+  const users = useUsers();
   const userName = (id: unknown) => users.data?.find((u) => u.id === id)?.full_name ?? "someone";
-  const events = useQuery({
-    queryKey: ["incident-timeline", inc.key],
-    queryFn: async () => (await api.GET("/api/v1/incidents/{key}/timeline", { params: { path: { key: inc.key } } })).data ?? [],
-  });
+  const events = useIncidentTimeline(inc.key);
+  const comments = useIncidentComments(inc.key);
 
-  const add = useMutation({
-    mutationFn: async () => api.POST("/api/v1/incidents/{key}/comments", { params: { path: { key: inc.key } }, body: { body } }),
-    onSuccess: (r) => {
-      if (r.response.ok) {
-        setBody("");
-        setMsg("");
-        void qc.invalidateQueries({ queryKey: ["incident-timeline", inc.key] });
-      } else setMsg("Could not add the comment.");
-    },
-  });
-  const del = useMutation({
-    mutationFn: async (id: string) =>
-      api.DELETE("/api/v1/incidents/{key}/comments/{comment_id}", { params: { path: { key: inc.key, comment_id: id } } }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["incident-timeline", inc.key] }),
-  });
+  const add = () =>
+    comments.add.mutate(body, {
+      onSuccess: (r) => {
+        if (r.response.ok) {
+          setBody("");
+          setMsg("");
+        } else setMsg("Could not add the comment.");
+      },
+    });
 
   return (
     <div className="max-w-3xl">
@@ -118,7 +107,7 @@ export function TimelineTab({ inc }: { inc: Incident }) {
                     <button
                       type="button"
                       className="mt-2 text-sm text-muted underline hover:text-ink"
-                      onClick={async () => (await ask({ title: "Delete this comment?", action: "Delete" })) && del.mutate(String((e.data as D).comment_id))}
+                      onClick={async () => (await ask({ title: "Delete this comment?", action: "Delete" })) && comments.remove.mutate(String((e.data as D).comment_id))}
                     >
                       Delete comment
                     </button>
@@ -134,13 +123,13 @@ export function TimelineTab({ inc }: { inc: Incident }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (body.trim()) add.mutate();
+            if (body.trim()) add();
           }}
           className="grid gap-3"
         >
           <Textarea label="Add a comment" rows={3} value={body} onChange={(e) => setBody(e.target.value)} hint="Markdown works." />
           <div className="flex items-center gap-4">
-            <Button type="submit" disabled={add.isPending || !body.trim()}>Add comment</Button>
+            <Button type="submit" disabled={comments.add.isPending || !body.trim()}>Add comment</Button>
             <p role="status" className="text-sm text-sev1">{msg}</p>
           </div>
         </form>

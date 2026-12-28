@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
@@ -10,13 +9,13 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 
-import { api } from "@/lib/api/client";
 import { useStages } from "@/features/docs/hooks";
+import { useUsers } from "@/features/users/hooks";
 import type { Incident } from "@/lib/api/types";
 import { SEVERITIES, SEVERITY_LABEL, formatDuration, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
 
-import type { Result } from "./use-incident";
+import type { Result } from "../hooks";
 
 const list = (s: string) => s.split(",").map((t) => t.trim()).filter(Boolean);
 
@@ -103,10 +102,7 @@ export function OverviewTab({ inc, patch }: { inc: Incident; patch: (b: Record<s
 }
 
 function EditDetails({ inc, patch, onDone }: { inc: Incident; patch: (b: Record<string, unknown>) => Promise<Result>; onDone: () => void }) {
-  const users = useQuery({
-    queryKey: ["users"],
-    queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [],
-  });
+  const users = useUsers();
   const [v, setV] = React.useState({
     title: inc.title,
     severity: inc.severity,

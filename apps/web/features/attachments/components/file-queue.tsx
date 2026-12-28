@@ -3,7 +3,9 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { ACCEPT, checkFile, mb, uploadFile } from "@/lib/attachments";
+
+import { ACCEPT, checkFile, mb } from "../files";
+import { uploadFile } from "../service";
 
 export type QueuedFile = { file: File; state: "waiting" | "done" | "error"; error?: string };
 const MAX_FILES = 10;

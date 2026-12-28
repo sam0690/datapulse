@@ -1,18 +1,17 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 
-import { FileQueue, useFileQueue } from "@/components/incidents/file-queue";
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/client";
+import { FileQueue, useFileQueue } from "@/features/attachments/components/file-queue";
+import { useCauses } from "@/features/causes/hooks";
 import type { Incident } from "@/lib/api/types";
 import { FIX_LABEL, FIX_TYPES } from "@/lib/incidents";
 
-import type { Result } from "./use-incident";
+import type { Result } from "../hooks";
 
 /* INC-6: a resolve needs cause category, root cause, resolution steps and who resolved it. */
 export function ResolvePanel({
@@ -25,11 +24,7 @@ export function ResolvePanel({
   onCancel: () => void;
 }) {
   const me = useMe();
-  const causes = useQuery({
-    queryKey: ["causes"],
-    queryFn: async () => (await api.GET("/api/v1/cause-categories")).data ?? [],
-    staleTime: Infinity,
-  });
+  const causes = useCauses();
   const [v, setV] = React.useState({
     cause_category_id: inc.cause_category_id?.toString() ?? "",
     root_cause: inc.root_cause ?? "",
