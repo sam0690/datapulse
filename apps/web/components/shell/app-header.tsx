@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 
+import { authService } from "@/features/auth/service";
 import { hasRole } from "@/lib/roles";
 import { NAV } from "@/lib/nav";
 import { useRouter } from "next/navigation";
@@ -139,7 +140,7 @@ export function AppHeader() {
               title="Sign out"
               className="flex size-11 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-surface hover:text-ink md:size-9"
               onClick={async () => {
-                await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" });
+                await authService.logout();
                 router.replace("/login");
                 router.refresh();
               }}

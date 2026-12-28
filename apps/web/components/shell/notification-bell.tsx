@@ -1,13 +1,11 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { api } from "@/lib/api/client";
-import { useChannel } from "@/lib/realtime";
+import { useMarkRead, useRecentNotifications } from "@/features/notifications/hooks";
 import { cn } from "@/lib/utils";
 
 import { useMe } from "./user-context";
@@ -20,19 +18,14 @@ export const timeAgo = (iso: string) => {
   return `${Math.round(s / 86_400)} d ago`;
 };
 
-/* NTF-1: unread count and the latest few. A pushed "notification" notice refetches; a minute poll covers a dropped socket. */
+/* NTF-1: unread count and the latest few. */
 export function NotificationBell() {
   const me = useMe();
-  const qc = useQueryClient();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
-  const { data } = useQuery({
-    queryKey: ["notifications", "recent"],
-    queryFn: async () => (await api.GET("/api/v1/notifications", { params: { query: { limit: 8 } } })).data,
-    refetchInterval: 60_000,
-  });
-  useChannel(`user:${me.id}`, () => void qc.invalidateQueries({ queryKey: ["notifications"] }));
+  const { data } = useRecentNotifications(me.id);
+  const read = useMarkRead();
 
   React.useEffect(() => {
     if (!open) return;
@@ -47,11 +40,6 @@ export function NotificationBell() {
   }, [open]);
 
   const unread = data?.unread_count ?? 0;
-  const refresh = () => qc.invalidateQueries({ queryKey: ["notifications"] });
-  async function read(ids: string[], all = false) {
-    await api.POST("/api/v1/notifications/read", { body: { ids, all } });
-    await refresh();
-  }
 
   return (
     <div ref={box} className="relative">

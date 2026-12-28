@@ -1,11 +1,10 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { api } from "@/lib/api/client";
+import { useAuditLog } from "@/features/audit/hooks";
 import { useDebounced } from "@/lib/hooks";
 
 /* ADM-4: who did what, when, with before and after values. Newest first, paged by id. */
@@ -13,13 +12,7 @@ export default function Audit() {
   const [f, setF] = React.useState({ action: "", entity: "" });
   const action = useDebounced(f.action, 250);
   const entity = useDebounced(f.entity, 250);
-  const list = useInfiniteQuery({
-    queryKey: ["audit", action, entity],
-    initialPageParam: undefined as number | undefined,
-    queryFn: async ({ pageParam }) =>
-      (await api.GET("/api/v1/admin/audit-log", { params: { query: { action: action || undefined, entity_type: entity || undefined, before: pageParam, limit: 50 } } })).data ?? { items: [], next_before: null },
-    getNextPageParam: (p) => p.next_before ?? undefined,
-  });
+  const list = useAuditLog(action, entity);
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (

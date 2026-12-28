@@ -1,6 +1,5 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import * as React from "react";
 
@@ -8,13 +7,14 @@ import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { Select } from "@/components/ui/select";
-import { api } from "@/lib/api/client";
-import { OPEN_STATES, SEVERITIES, SEVERITY_LABEL, formatDuration } from "@/lib/incidents";
+import { Bars, Card, LoadError, Skeleton, Trend } from "@/features/dashboard/components/parts";
+import { useDashboard } from "@/features/dashboard/hooks";
+import { usePipelineOptions } from "@/features/pipelines/hooks";
+import { useTeams } from "@/features/teams/hooks";
+import { SEVERITIES, SEVERITY_LABEL, formatDuration } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
 import { dayLabel, hm } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
-
-import { Bars, Card, LoadError, Skeleton, Trend } from "./parts";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000));
@@ -25,15 +25,6 @@ const SEV_TONE = {
   sev3: "border-t-sev3 text-sev3",
   sev4: "border-t-sev4 text-sev4",
 } as const;
-
-/* openapi-fetch does not throw on HTTP errors; React Query needs it to. */
-async function unwrap<T>(req: Promise<{ data?: T }>): Promise<T> {
-  const { data } = await req;
-  if (data === undefined) throw new Error("Request failed");
-  return data;
-}
-
-const LIVE = { refetchInterval: 60_000, placeholderData: keepPreviousData } as const;
 
 /* DSH-1..3. What needs action first (live, pipeline and team filters), then trends (also by date). */
 export default function Dashboard() {
@@ -47,24 +38,9 @@ export default function Dashboard() {
     if (rangeOk(next.from, next.to)) setRange(next); // a half-typed or too long range keeps the last good one
   };
 
-  const scope = { pipeline_id: pipeline || undefined, team_id: team || undefined };
-  const q = { ...scope, from: range.from, to: range.to };
-  const key = [range.from, range.to, pipeline, team];
-
-  const summary = useQuery({ queryKey: ["dash", "summary", ...key], queryFn: () => unwrap(api.GET("/api/v1/dashboard/summary", { params: { query: q } })), ...LIVE });
-  const queue = useQuery({
-    queryKey: ["incidents", "dash", pipeline, team],
-    queryFn: () => unwrap(api.GET("/api/v1/incidents", { params: { query: { ...scope, status: OPEN_STATES, sort: "severity", limit: 8 } } })),
-    ...LIVE,
-  });
-  const tasks = useQuery({ queryKey: ["dash", "tasks", pipeline, team], queryFn: () => unwrap(api.GET("/api/v1/dashboard/tasks", { params: { query: scope } })), ...LIVE });
-  const shift = useQuery({ queryKey: ["shifts", "current", "dash"], // not the sidebar chip's key: it turns errors into []
-    queryFn: () => unwrap(api.GET("/api/v1/shifts/current")), ...LIVE });
-  const trends = useQuery({ queryKey: ["dash", "trends", ...key], queryFn: () => unwrap(api.GET("/api/v1/dashboard/trends", { params: { query: q } })), placeholderData: keepPreviousData });
-  const top = useQuery({ queryKey: ["dash", "top", ...key], queryFn: () => unwrap(api.GET("/api/v1/dashboard/top-pipelines", { params: { query: q } })), placeholderData: keepPreviousData });
-  const causes = useQuery({ queryKey: ["dash", "causes", ...key], queryFn: () => unwrap(api.GET("/api/v1/dashboard/root-causes", { params: { query: q } })), placeholderData: keepPreviousData });
-  const pipelines = useQuery({ queryKey: ["pipelines", "picker"], queryFn: async () => (await api.GET("/api/v1/pipelines", { params: { query: { limit: 200 } } })).data?.items ?? [] });
-  const teams = useQuery({ queryKey: ["teams"], queryFn: async () => (await api.GET("/api/v1/teams")).data ?? [] });
+  const { summary, queue, tasks, shift, trends, top, causes } = useDashboard({ pipeline, team, ...range });
+  const pipelines = usePipelineOptions();
+  const teams = useTeams();
 
   const s = summary.data;
   const open = s ? SEVERITIES.reduce((a, sev) => a + (s.open_by_severity[sev] ?? 0), 0) : undefined;

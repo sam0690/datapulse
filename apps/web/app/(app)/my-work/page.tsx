@@ -1,11 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { useMe } from "@/components/shell/user-context";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
-import { api } from "@/lib/api/client";
+import { useMyIncidents } from "@/features/incidents/hooks";
+import { useMyTasks } from "@/features/tasks/hooks";
 import { formatTime } from "@/lib/incidents";
 import { PRIORITY_LABEL, PRIORITY_TONE, formatDue } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
@@ -13,17 +13,8 @@ import { cn } from "@/lib/utils";
 /* Everything assigned to me, nothing else. Overdue first. */
 export default function MyWork() {
   const me = useMe();
-  const incidents = useQuery({
-    queryKey: ["incidents", "mine"],
-    queryFn: async () => (await api.GET("/api/v1/incidents", { params: { query: { assignee_id: me.id, status: ["open", "investigating", "mitigated", "reopened"], limit: 100 } } })).data?.items ?? [],
-  });
-  const tasks = useQuery({
-    queryKey: ["tasks", "mine"],
-    queryFn: async () => {
-      const items = (await api.GET("/api/v1/tasks", { params: { query: { assigned_to_me: true, limit: 200 } } })).data?.items ?? [];
-      return items.filter((t) => t.status.category !== "done").sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.due_date ?? "9").localeCompare(b.due_date ?? "9"));
-    },
-  });
+  const incidents = useMyIncidents(me.id);
+  const tasks = useMyTasks();
   return (
     <>
       <h1 className="mb-12 text-4xl">My work</h1>

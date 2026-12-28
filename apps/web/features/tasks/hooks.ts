@@ -153,3 +153,13 @@ export function useTaskComments(key: string) {
   const remove = useMutation({ mutationFn: async (id: string) => taskService.removeComment(key, id), onSuccess: refresh });
   return { add, remove };
 }
+
+/* My unfinished tasks: overdue first, then by due date. */
+export const useMyTasks = () =>
+  useQuery({
+    queryKey: taskKeys.mine,
+    queryFn: async () => {
+      const items = (await taskService.list({ assigned_to_me: true, limit: 200 })).data?.items ?? [];
+      return items.filter((t) => t.status.category !== "done").sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.due_date ?? "9").localeCompare(b.due_date ?? "9"));
+    },
+  });

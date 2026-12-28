@@ -9,6 +9,8 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 
+import { authService } from "../service";
+
 const schema = z.object({
   email: z.string().min(1, "Write your work email address").email("Write an email address with an @"),
   password: z.string().min(1, "Write your password"),
@@ -28,12 +30,7 @@ export function LoginForm() {
 
   async function onSubmit(v: Values) {
     setStatus("");
-    const r = await fetch("/api/v1/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(v),
-    }).catch(() => null);
+    const r = await authService.login(v.email, v.password).catch(() => null);
     if (r?.ok) {
       router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
       return;

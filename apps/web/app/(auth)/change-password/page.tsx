@@ -7,7 +7,7 @@ import * as React from "react";
 import { Mark } from "@/components/shell/mark";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { api } from "@/lib/api/client";
+import { authService } from "@/features/auth/service";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -20,7 +20,7 @@ export default function ChangePasswordPage() {
     e.preventDefault();
     if (v.next !== v.again) return setMsg("The two new passwords are not the same.");
     setBusy(true);
-    const r = await api.POST("/api/v1/auth/password", { body: { current_password: v.current, new_password: v.next } });
+    const r = await authService.changePassword(v.current, v.next);
     setBusy(false);
     if (r.response.ok) {
       router.replace("/dashboard");
@@ -30,7 +30,7 @@ export default function ChangePasswordPage() {
   }
 
   async function signOut() {
-    await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" });
+    await authService.logout();
     router.replace("/login");
     router.refresh();
   }

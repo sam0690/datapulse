@@ -1,45 +1,26 @@
 "use client";
 
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { timeAgo } from "@/components/shell/notification-bell";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api/client";
+import { useMarkRead, useNotificationList, useNotificationPreferences, useTogglePreference } from "@/features/notifications/hooks";
 import { cn } from "@/lib/utils";
 
 /* NTF-1 and NTF-3: the full list, and which triggers reach you. Email and Slack channels come in v1.1. */
 export default function Notifications() {
-  const qc = useQueryClient();
-  const list = useInfiniteQuery({
-    queryKey: ["notifications", "all"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      (await api.GET("/api/v1/notifications", { params: { query: { limit: 30, before: pageParam } } })).data ?? { items: [], unread_count: 0 },
-    getNextPageParam: (p) => (p.items.length === 30 ? p.items[p.items.length - 1].created_at : undefined),
-  });
-  const prefs = useQuery({
-    queryKey: ["notification-prefs"],
-    queryFn: async () => (await api.GET("/api/v1/notifications/preferences")).data ?? [],
-  });
+  const list = useNotificationList();
+  const prefs = useNotificationPreferences();
+  const markRead = useMarkRead();
+  const toggle = useTogglePreference();
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const unread = list.data?.pages[0]?.unread_count ?? 0;
-
-  async function toggle(type: string, enabled: boolean) {
-    qc.setQueryData<NonNullable<typeof prefs.data>>(["notification-prefs"], (old) => old?.map((p) => (p.type === type ? { ...p, in_app: enabled } : p)));
-    await api.PUT("/api/v1/notifications/preferences", { body: [{ type, channel: "in_app", enabled }] });
-    await qc.invalidateQueries({ queryKey: ["notification-prefs"] });
-  }
-  async function readAll() {
-    await api.POST("/api/v1/notifications/read", { body: { ids: [], all: true } });
-    await qc.invalidateQueries({ queryKey: ["notifications"] });
-  }
 
   return (
     <>
       <div className="mb-10 flex items-center gap-4">
         <h1 className="text-4xl">Notifications</h1>
-        <Button variant="secondary" size="sm" disabled={!unread} onClick={readAll}>Mark all read</Button>
+        <Button variant="secondary" size="sm" disabled={!unread} onClick={() => void markRead([], true)}>Mark all read</Button>
       </div>
       <div className="grid gap-16 lg:grid-cols-[1fr_380px]">
         <section aria-label="Notifications">

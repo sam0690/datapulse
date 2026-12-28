@@ -42,3 +42,7 @@ export function useRefreshShifts() {
   const qc = useQueryClient();
   return () => Promise.all([qc.invalidateQueries({ queryKey: keys.templates }), qc.invalidateQueries({ queryKey: keys.all })]);
 }
+
+/* Who is on shift now. Refreshes each minute so a shift change shows without a reload. */
+export const useCurrentShifts = () =>
+  useQuery({ queryKey: keys.current, queryFn: async () => (await shiftService.current()).data ?? [], refetchInterval: 60_000 });

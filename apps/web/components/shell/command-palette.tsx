@@ -1,11 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { api } from "@/lib/api/client";
+import { useSearch } from "@/features/search/hooks";
 import { useDebounced } from "@/lib/hooks";
 import { NAV } from "@/lib/nav";
 import { hasRole } from "@/lib/roles";
@@ -19,12 +18,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const [text, setText] = React.useState("");
   const q = useDebounced(text.trim(), 200);
   const nav = NAV.filter((n) => !n.minRole || hasRole(me.roles, n.minRole));
-  const results = useQuery({
-    queryKey: ["search", q],
-    enabled: open && q.length >= 2,
-    staleTime: 30_000,
-    queryFn: async () => (await api.GET("/api/v1/search", { params: { query: { q } } })).data,
-  });
+  const results = useSearch(q, open && q.length >= 2);
   const go = (href: string) => {
     onOpenChange(false);
     setText("");

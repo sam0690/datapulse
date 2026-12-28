@@ -2,8 +2,8 @@ import { Suspense } from "react";
 
 import { Mark } from "@/components/shell/mark";
 
-import { LoginForm } from "./login-form";
-import { SimilarPreview } from "./similar-preview";
+import { LoginForm } from "@/features/auth/components/login-form";
+import { SimilarPreview } from "@/features/auth/components/similar-preview";
 
 export const metadata = { title: "Sign in: DataPulse" };
 

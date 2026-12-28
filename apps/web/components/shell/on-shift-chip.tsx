@@ -1,18 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { api } from "@/lib/api/client";
+import { useCurrentShifts } from "@/features/shifts/hooks";
 import { hm } from "@/lib/shifts";
 
-/* SHF-3: who is on shift right now. Refreshes each minute so a shift change shows without a reload. */
+/* SHF-3: who is on shift right now. */
 export function OnShiftChip() {
-  const { data } = useQuery({
-    queryKey: ["shifts", "current"],
-    queryFn: async () => (await api.GET("/api/v1/shifts/current")).data ?? [],
-    refetchInterval: 60_000,
-  });
+  const { data } = useCurrentShifts();
   const s = data?.[0];
   if (!s) return null;
   // shifts may overlap: stay two lines high, name everyone who is primary

@@ -23,6 +23,8 @@ export const queryKeys = {
   incidents: {
     all: ["incidents"],
     list: (...filters: (string | boolean)[]) => ["incidents", ...filters],
+    mine: ["incidents", "mine"],
+    queue: (pipeline: string, team: string) => ["incidents", "dash", pipeline, team],
     detail: (key: string) => ["incident", key],
     timeline: (key: string) => ["incident-timeline", key],
     links: (key: string) => ["incident-links", key],
@@ -49,6 +51,21 @@ export const queryKeys = {
     list: (...filters: (string | boolean)[]) => ["handovers", ...filters],
     detail: (id: string) => ["handover", id],
   },
+  dashboard: {
+    summary: (...filters: string[]) => ["dash", "summary", ...filters],
+    tasks: (pipeline: string, team: string) => ["dash", "tasks", pipeline, team],
+    trends: (...filters: string[]) => ["dash", "trends", ...filters],
+    topPipelines: (...filters: string[]) => ["dash", "top", ...filters],
+    rootCauses: (...filters: string[]) => ["dash", "causes", ...filters],
+  },
+  notifications: {
+    all: ["notifications"],
+    full: ["notifications", "all"],
+    recent: ["notifications", "recent"],
+    preferences: ["notification-prefs"],
+  },
+  search: (q: string) => ["search", q],
+  audit: (action: string, entity: string) => ["audit", action, entity],
   boards: ["boards"],
   board: {
     all: ["board"],

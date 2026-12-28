@@ -201,3 +201,7 @@ export function useFollowUpTask(key: string) {
     },
   });
 }
+
+/* Open incidents assigned to me. */
+export const useMyIncidents = (myId: string) =>
+  useQuery({ queryKey: keys.mine, queryFn: async () => (await incidentService.list({ assignee_id: myId, status: OPEN_STATES, limit: 100 })).data?.items ?? [] });
