@@ -13,10 +13,10 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
 import { FileQueue, useFileQueue } from "@/components/incidents/file-queue";
-import { useStages } from "@/lib/docs";
+import { useStages } from "@/features/docs/hooks";
 import { SEVERITIES, SEVERITY_LABEL, localInputValue } from "@/lib/incidents";
 
-import { PipelinePicker, type PickedPipeline } from "./pipeline-picker";
+import { PipelinePicker, type PickedPipeline } from "@/features/pipelines/components/pipeline-picker";
 import { SimilarPanel, type Picked } from "./similar-panel";
 
 const schema = z.object({

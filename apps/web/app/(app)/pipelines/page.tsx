@@ -1,27 +1,19 @@
 "use client";
 
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api/client";
+import { usePipelineActions, usePipelineList } from "@/features/pipelines/hooks";
+import { useTeams } from "@/features/teams/hooks";
+import { useDebounced } from "@/lib/hooks";
 import { hasRole } from "@/lib/roles";
-
-function useDebounced<T>(value: T, ms: number) {
-  const [v, setV] = React.useState(value);
-  React.useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
 
 export default function PipelinesPage() {
   const me = useMe();
-  const qc = useQueryClient();
+  const actions = usePipelineActions();
   const [q, setQ] = React.useState("");
   const [crit, setCrit] = React.useState("");
   const [archived, setArchived] = React.useState(false);
@@ -29,30 +21,15 @@ export default function PipelinesPage() {
   const dq = useDebounced(q, 250);
   const canWrite = hasRole(me.roles, "monitor");
 
-  const teams = useQuery({ queryKey: ["teams"], queryFn: async () => (await api.GET("/api/v1/teams")).data ?? [] });
-  const list = useInfiniteQuery({
-    queryKey: ["pipelines", dq, crit, archived],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) => {
-      const r = await api.GET("/api/v1/pipelines", {
-        params: {
-          query: { q: dq || undefined, criticality: crit || undefined, include_archived: archived, limit: 50, cursor: pageParam },
-        },
-      });
-      if (!r.data) throw new Error("Could not load pipelines");
-      return r.data;
-    },
-    getNextPageParam: (p) => p.next_cursor ?? undefined,
-  });
+  const teams = useTeams();
+  const list = usePipelineList(dq, crit, archived);
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   async function onImport(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const fd = new FormData();
-    fd.append("file", file);
-    const r = await fetch("/api/v1/pipelines/import-csv", { method: "POST", body: fd, credentials: "include" });
+    const r = await actions.importCsv(file);
     if (!r.ok) {
       setImportMsg((await r.json().catch(() => null))?.detail ?? "Import failed.");
       return;
@@ -60,7 +37,6 @@ export default function PipelinesPage() {
     const res = (await r.json()) as { created: number; skipped_existing: number; errors: { row: number; error: string }[] };
     const errs = res.errors.map((x) => `row ${x.row}: ${x.error}`).join("; ");
     setImportMsg(`Created ${res.created}, skipped ${res.skipped_existing} that already exist.${errs ? ` Problems: ${errs}` : ""}`);
-    void qc.invalidateQueries({ queryKey: ["pipelines"] });
   }
 
   return (

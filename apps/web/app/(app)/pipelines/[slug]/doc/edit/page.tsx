@@ -1,17 +1,20 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 
-import { DocMarkdown } from "@/components/docs/doc-markdown";
-import { StageEditor, blankStage, type StageDraft } from "@/components/docs/stage-editor";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/client";
+import { DocMarkdown } from "@/features/docs/components/doc-markdown";
+import { StageEditor, blankStage, type StageDraft } from "@/features/docs/components/stage-editor";
+import { useAssets, useDoc, useDocCache } from "@/features/docs/hooks";
+import { docService } from "@/features/docs/service";
+import { usePipelineOptions } from "@/features/pipelines/hooks";
+import { useUsers } from "@/features/users/hooks";
 import type { PipelineDoc } from "@/lib/api/types";
+import { problemDetail } from "@/lib/api/unwrap";
 
 type Overview = {
   purpose: string; business_owner: string; sla_ready_by: string; sla_timezone: string; consumers: string;
@@ -42,14 +45,11 @@ const stagesOf = (d: PipelineDoc): StageDraft[] =>
    of what was last saved, so it can never differ from what gets exported. */
 export default function DocEditor() {
   const { slug } = useParams<{ slug: string }>();
-  const qc = useQueryClient();
-  const { data: doc } = useQuery({
-    queryKey: ["doc", slug],
-    queryFn: async () => (await api.GET("/api/v1/pipelines/{ref}/doc", { params: { path: { ref: slug } } })).data ?? null,
-  });
-  const assets = useQuery({ queryKey: ["assets"], queryFn: async () => (await api.GET("/api/v1/assets", { params: { query: { limit: 200 } } })).data ?? [] });
-  const users = useQuery({ queryKey: ["users"], queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [] });
-  const pipelines = useQuery({ queryKey: ["pipelines", "picker"], queryFn: async () => (await api.GET("/api/v1/pipelines", { params: { query: { limit: 200 } } })).data?.items ?? [] });
+  const cache = useDocCache(slug);
+  const { data: doc } = useDoc(slug);
+  const assets = useAssets();
+  const users = useUsers();
+  const pipelines = usePipelineOptions();
 
   const [ov, setOv] = React.useState<Overview | null>(null);
   const [stages, setStages] = React.useState<StageDraft[]>([]);
@@ -80,45 +80,39 @@ export default function DocEditor() {
     if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) return setMsg("Stage names must be different from each other.");
     setSaving(true);
     const nameOf = new Map(stages.map((s) => [s.key, s.name.trim()]));
-    const flow = await api.PUT("/api/v1/pipelines/{ref}/flow", {
-      params: { path: { ref: slug } },
-      body: {
-        stages: stages.map((s) => ({
-          id: s.id ?? null, name: s.name.trim(), stage_type: s.stage_type, description: s.description || null, technology: s.technology || null,
-          orchestrator_task_id: s.orchestrator_task_id || null, owner_user_id: s.owner_user_id || null,
-          expected_runtime_s: s.runtime_min === "" ? null : Math.round(Number(s.runtime_min) * 60), retry_policy: s.retry_policy || null,
-          failure_handling: s.failure_handling || null, runbook: s.runbook || null, quality_checks: s.quality_checks.filter((q) => q.name.trim()),
-          input_asset_ids: s.inputs, output_asset_ids: s.outputs, canvas_x: s.canvas_x, canvas_y: s.canvas_y,
-        })),
-        edges: stages.flatMap((s) => s.after.filter((k) => nameOf.has(k)).map((k) => ({ from: nameOf.get(k)!, to: s.name.trim() }))),
-      },
+    const flow = await docService.saveFlow(slug, {
+      stages: stages.map((s) => ({
+        id: s.id ?? null, name: s.name.trim(), stage_type: s.stage_type, description: s.description || null, technology: s.technology || null,
+        orchestrator_task_id: s.orchestrator_task_id || null, owner_user_id: s.owner_user_id || null,
+        expected_runtime_s: s.runtime_min === "" ? null : Math.round(Number(s.runtime_min) * 60), retry_policy: s.retry_policy || null,
+        failure_handling: s.failure_handling || null, runbook: s.runbook || null, quality_checks: s.quality_checks.filter((q) => q.name.trim()),
+        input_asset_ids: s.inputs, output_asset_ids: s.outputs, canvas_x: s.canvas_x, canvas_y: s.canvas_y,
+      })),
+      edges: stages.flatMap((s) => s.after.filter((k) => nameOf.has(k)).map((k) => ({ from: nameOf.get(k)!, to: s.name.trim() }))),
     });
     if (!flow.data) {
       setSaving(false);
-      return setMsg(((flow.error as { detail?: string })?.detail) ?? "Could not save the flow.");
+      return setMsg(problemDetail(flow.error, "Could not save the flow."));
     }
-    const patch = await api.PUT("/api/v1/pipelines/{ref}/doc", {
-      params: { path: { ref: slug }, header: { "if-match": `"${flow.data.version}"` } },
-      body: {
-        purpose: ov!.purpose || null, business_owner: ov!.business_owner || null, sla_ready_by: ov!.sla_ready_by || null,
-        sla_timezone: ov!.sla_timezone || null, consumers: ov!.consumers || null, monitoring_notes: ov!.monitoring_notes || null,
-        escalation: ov!.escalation || null, secrets_used: ov!.secrets_used || null, review_interval_days: Number(ov!.review_interval_days) || 90,
-        extra_sections: ov!.extra.filter((x) => x.title.trim()),
-      },
+    const patch = await docService.saveOverview(slug, flow.data.version, {
+      purpose: ov!.purpose || null, business_owner: ov!.business_owner || null, sla_ready_by: ov!.sla_ready_by || null,
+      sla_timezone: ov!.sla_timezone || null, consumers: ov!.consumers || null, monitoring_notes: ov!.monitoring_notes || null,
+      escalation: ov!.escalation || null, secrets_used: ov!.secrets_used || null, review_interval_days: Number(ov!.review_interval_days) || 90,
+      extra_sections: ov!.extra.filter((x) => x.title.trim()),
     });
     if (!patch.data) {
       setSaving(false);
-      return setMsg(((patch.error as { detail?: string })?.detail) ?? "Could not save the doc.");
+      return setMsg(problemDetail(patch.error, "Could not save the doc."));
     }
-    const deps = await api.PUT("/api/v1/pipelines/{ref}/dependencies", {
-      params: { path: { ref: slug } },
-      body: { upstream: up.map((d) => ({ pipeline_id: d.id, dependency_type: d.type })), downstream: down.map((d) => ({ pipeline_id: d.id, dependency_type: d.type })) },
+    const deps = await docService.saveDependencies(slug, {
+      upstream: up.map((d) => ({ pipeline_id: d.id, dependency_type: d.type })),
+      downstream: down.map((d) => ({ pipeline_id: d.id, dependency_type: d.type })),
     });
     setSaving(false);
-    if (!deps.data) return setMsg(((deps.error as { detail?: string })?.detail) ?? "Could not save the dependencies.");
+    if (!deps.data) return setMsg(problemDetail(deps.error, "Could not save the dependencies."));
     setPreview(deps.data.rendered_md);
     setStages(stagesOf(deps.data));
-    qc.setQueryData(["doc", slug], deps.data);
+    cache.set(deps.data);
     setMsg("Saved.");
   }
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useForm } from "react-hook-form";
@@ -10,8 +9,11 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
-import { api } from "@/lib/api/client";
+import { useTeams } from "@/features/teams/hooks";
+import { useUsers } from "@/features/users/hooks";
 import type { Pipeline } from "@/lib/api/types";
+
+import { usePipelineActions } from "../hooks";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Write the pipeline's name").max(200),
@@ -48,13 +50,10 @@ function toValues(p?: Pipeline): Values {
 
 export function PipelineForm({ pipeline }: { pipeline?: Pipeline }) {
   const router = useRouter();
-  const qc = useQueryClient();
+  const actions = usePipelineActions();
   const [status, setStatus] = React.useState("");
-  const teams = useQuery({ queryKey: ["teams"], queryFn: async () => (await api.GET("/api/v1/teams")).data ?? [] });
-  const users = useQuery({
-    queryKey: ["users"],
-    queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [],
-  });
+  const teams = useTeams();
+  const users = useUsers();
   const {
     register,
     handleSubmit,
@@ -76,15 +75,8 @@ export function PipelineForm({ pipeline }: { pipeline?: Pipeline }) {
       owner_team_id: blank(v.owner_team_id),
       owner_user_id: blank(v.owner_user_id),
     };
-    const res = pipeline
-      ? await api.PATCH("/api/v1/pipelines/{ref}", {
-          params: { path: { ref: pipeline.slug }, header: { "if-match": `"${pipeline.version}"` } },
-          body,
-        })
-      : await api.POST("/api/v1/pipelines", { body });
+    const res = await actions.save(body, pipeline);
     if (res.data) {
-      await qc.invalidateQueries({ queryKey: ["pipelines"] });
-      await qc.invalidateQueries({ queryKey: ["pipeline", res.data.slug] });
       router.push(`/pipelines/${res.data.slug}`);
       return;
     }

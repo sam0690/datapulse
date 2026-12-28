@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
@@ -9,8 +8,11 @@ import { useMe } from "@/components/shell/user-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
-import { api } from "@/lib/api/client";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
+import { useArchivePipeline, usePipeline, usePipelineActions, usePipelineStats } from "@/features/pipelines/hooks";
+import { useTeams } from "@/features/teams/hooks";
+import { useUsers } from "@/features/users/hooks";
+import { problemDetail } from "@/lib/api/unwrap";
 import { formatDuration, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
 
@@ -20,39 +22,20 @@ export default function PipelineDetail() {
   const me = useMe();
   const router = useRouter();
   const [msg, setMsg] = React.useState("");
-  const qc = useQueryClient();
-  const { data: p, isPending } = useQuery({
-    queryKey: ["pipeline", slug],
-    queryFn: async () => (await api.GET("/api/v1/pipelines/{ref}", { params: { path: { ref: slug } } })).data,
-  });
-  const teams = useQuery({ queryKey: ["teams"], queryFn: async () => (await api.GET("/api/v1/teams")).data ?? [] });
-  const users = useQuery({
-    queryKey: ["users"],
-    queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [],
-  });
-  const stats = useQuery({
-    queryKey: ["pipeline-stats", slug],
-    queryFn: async () => (await api.GET("/api/v1/pipelines/{ref}/stats", { params: { path: { ref: slug } } })).data,
-  });
-  const toggle = useMutation({
-    mutationFn: async (archive: boolean) =>
-      archive
-        ? api.DELETE("/api/v1/pipelines/{ref}", { params: { path: { ref: slug } } })
-        : api.POST("/api/v1/pipelines/{ref}/restore", { params: { path: { ref: slug } } }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["pipeline", slug] });
-      void qc.invalidateQueries({ queryKey: ["pipelines"] });
-    },
-  });
+  const { data: p, isPending } = usePipeline(slug);
+  const teams = useTeams();
+  const users = useUsers();
+  const stats = usePipelineStats(slug);
+  const toggle = useArchivePipeline(slug);
+  const actions = usePipelineActions();
 
   async function remove(name: string) {
     if (!(await ask({ title: `Delete ${name}?`, body: "This is permanent. Its flow doc goes too, and tasks for it stay without a pipeline. To keep the history, archive it instead.", action: "Delete pipeline" }))) return;
     setMsg("");
-    const r = await api.DELETE("/api/v1/pipelines/{ref}/permanent", { params: { path: { ref: slug } } });
-    if (!r.response.ok) return setMsg((r.error as { detail?: string } | undefined)?.detail ?? "Could not delete the pipeline.");
+    const r = await actions.remove(slug);
+    if (!r.response.ok) return setMsg(problemDetail(r.error, "Could not delete the pipeline."));
     router.push("/pipelines");
-    // not this pipeline's own queries: the page is still on screen and would flash "not found"
-    void qc.invalidateQueries({ predicate: (q) => q.queryKey[1] !== slug });
+    actions.refreshAfterRemove(slug);
   }
 
   if (isPending) return <p className="text-muted">Loading…</p>;

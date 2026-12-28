@@ -1,32 +1,24 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 
 import { Select } from "@/components/ui/select";
-import { api } from "@/lib/api/client";
+import { useDocDiff, useDocVersions } from "@/features/docs/hooks";
 import { cn } from "@/lib/utils";
 
 /* DOC-7: published versions and a line diff between any two of them. */
 export default function Versions() {
   const { slug } = useParams<{ slug: string }>();
-  const versions = useQuery({
-    queryKey: ["doc-versions", slug],
-    queryFn: async () => (await api.GET("/api/v1/pipelines/{ref}/doc/versions", { params: { path: { ref: slug } } })).data ?? [],
-  });
+  const versions = useDocVersions(slug);
   const nums = versions.data?.map((v) => v.version_no) ?? [];
   const [a, setA] = React.useState<number | null>(null);
   const [b, setB] = React.useState<number | null>(null);
   const from = a ?? nums[1] ?? nums[0];
   const to = b ?? nums[0];
 
-  const diff = useQuery({
-    enabled: from !== undefined && to !== undefined && from !== to,
-    queryKey: ["doc-diff", slug, from, to],
-    queryFn: async () => (await api.GET("/api/v1/pipelines/{ref}/doc/versions/{a}/diff/{b}", { params: { path: { ref: slug, a: from!, b: to! } } })).data ?? null,
-  });
+  const diff = useDocDiff(slug, from, to);
 
   return (
     <>

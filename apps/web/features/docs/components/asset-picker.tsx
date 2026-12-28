@@ -1,33 +1,33 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
-import { api } from "@/lib/api/client";
 import type { DocAsset } from "@/lib/api/types";
+import { problemDetail } from "@/lib/api/unwrap";
+
+import { useCreateAsset } from "../hooks";
 
 const TYPES = ["table", "view", "file", "topic", "api", "dashboard", "model", "other"] as const;
 
 /* DOC-3: pick registered assets for a stage, or register a new one on the spot. */
 export function AssetPicker({ label, value, onChange, assets }: { label: string; value: string[]; onChange: (v: string[]) => void; assets: DocAsset[] }) {
-  const qc = useQueryClient();
+  const createAsset = useCreateAsset();
   const [adding, setAdding] = React.useState(false);
   const [v, setV] = React.useState({ system: "", name: "", asset_type: "table" as (typeof TYPES)[number] });
   const [msg, setMsg] = React.useState("");
   const byId = new Map(assets.map((a) => [a.id, a]));
 
   async function create() {
-    const r = await api.POST("/api/v1/assets", { body: v });
+    const r = await createAsset(v);
     if (r.data) {
-      await qc.invalidateQueries({ queryKey: ["assets"] });
       onChange([...value, r.data.id]);
       setAdding(false);
       setV({ ...v, name: "" });
       setMsg("");
-    } else setMsg(((r.error as { detail?: string })?.detail) ?? "Could not register the asset.");
+    } else setMsg(problemDetail(r.error, "Could not register the asset."));
   }
 
   return (

@@ -1,11 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 
-import { api } from "@/lib/api/client";
 import { useDebounced } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+
+import { usePipelineSearch } from "../hooks";
 
 export type PickedPipeline = { id: string; name: string };
 
@@ -25,15 +25,7 @@ export const PipelinePicker = React.forwardRef<HTMLInputElement, Props>(({ value
 
   const q = value ? "" : text.trim(); // a picked pipeline reopens the whole list
   const dq = useDebounced(q, 250);
-  const results = useQuery({
-    queryKey: ["pipelines", "picker", "search", dq],
-    enabled: open,
-    queryFn: async () => {
-      const r = await api.GET("/api/v1/pipelines", { params: { query: { q: dq || undefined, limit: 50 } } });
-      if (!r.data) throw new Error("Could not load pipelines");
-      return r.data;
-    },
-  });
+  const results = usePipelineSearch(dq, open);
   // Nothing is pickable until the results match the text, so a quick Enter cannot take a stale row.
   const settled = q === dq;
   const options = settled ? (results.data?.items ?? []) : [];

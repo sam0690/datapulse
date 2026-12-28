@@ -1,4 +1,4 @@
-import { PipelineForm } from "../pipeline-form";
+import { PipelineForm } from "@/features/pipelines/components/pipeline-form";
 
 export const metadata = { title: "New pipeline: DataPulse" };
 

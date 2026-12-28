@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 
 import { api } from "@/lib/api/client";
-import { useStages } from "@/lib/docs";
+import { useStages } from "@/features/docs/hooks";
 import type { Incident } from "@/lib/api/types";
 import { SEVERITIES, SEVERITY_LABEL, formatDuration, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
