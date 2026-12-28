@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field
 class LoginIn(BaseModel):
     # str, not EmailStr: login only looks the address up. Strict syntax checks would lock out
     # accounts created by the CLI (e.g. admin@datapulse.local) and add nothing to security.
-    email: str = Field(min_length=3, max_length=320)
+    # Holds a roster username too; the name stays "email" so existing API callers keep working.
+    email: str = Field(min_length=1, max_length=320)
     password: str = Field(min_length=1, max_length=1024)
 
 

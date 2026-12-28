@@ -13,8 +13,10 @@ export function useUserActions() {
   const refresh = () => void qc.invalidateQueries({ queryKey: queryKeys.users });
   const setRoles = useMutation({ mutationFn: async (v: { id: string; roles: Role[] }) => userService.setRoles(v.id, v.roles), onSuccess: refresh });
   const setActive = useMutation({ mutationFn: async (v: { id: string; active: boolean }) => userService.update(v.id, { is_active: v.active }), onSuccess: refresh });
+  const setUsername = useMutation({ mutationFn: async (v: { id: string; username: string }) => userService.update(v.id, { username: v.username }), onSuccess: refresh });
   return {
     setRoles,
+    setUsername,
     setActive,
     async invite(body: Schemas["InviteIn"]) {
       const r = await userService.invite(body);

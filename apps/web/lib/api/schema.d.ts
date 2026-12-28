@@ -2652,6 +2652,8 @@ export interface components {
              * Format: email
              */
             email: string;
+            /** Username */
+            username?: string | null;
             /** Full Name */
             full_name: string;
             /**
@@ -2671,6 +2673,8 @@ export interface components {
             id: string;
             /** Email */
             email: string;
+            /** Username */
+            username: string | null;
             /** Full Name */
             full_name: string;
             /** Timezone */
@@ -3785,6 +3789,8 @@ export interface components {
             id: string;
             /** Email */
             email: string;
+            /** Username */
+            username: string | null;
             /** Full Name */
             full_name: string;
             /** Timezone */
@@ -3796,6 +3802,8 @@ export interface components {
         };
         /** UserPatch */
         UserPatch: {
+            /** Username */
+            username?: string | null;
             /** Full Name */
             full_name?: string | null;
             /** Timezone */

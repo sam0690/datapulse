@@ -4,6 +4,7 @@ from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 
 from app.core.audit import audit
 from app.core.config import get_settings
+from app.core.roster import RosterUnavailable
 from app.core.security import hash_password, verify_password
 from app.modules.auth import service
 from app.modules.auth.deps import CurrentUser, Session
@@ -40,7 +41,11 @@ async def login(body: LoginIn, req: Request, resp: Response, s: Session) -> dict
     try:
         user = await service.authenticate(s, body.email, body.password)
     except service.AuthError:
-        raise HTTPException(401, "Invalid email or password") from None
+        raise HTTPException(401, "Invalid username or password") from None
+    except service.TooManyAttempts:
+        raise HTTPException(429, "Too many attempts. Try again in 15 minutes.") from None
+    except RosterUnavailable:
+        raise HTTPException(503, "The roster app is not answering") from None
     _set_cookies(resp, await service.issue(s, user, *_client(req)))
     await s.commit()
     return {"status": "ok"}

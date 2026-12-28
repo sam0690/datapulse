@@ -1,11 +1,16 @@
-import json
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime, time, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 from typing import Any
+from urllib.parse import parse_qsl
 
+import pytest
 from sqlalchemy import select
 
 from app.core.db import SessionLocal
+from app.core.roster import RosterRejected, RosterUnavailable, sign_in
 from app.modules.shifts import roster, service
 from app.modules.shifts.models import ShiftAssignment, ShiftInstance, ShiftTemplate
 from tests.conftest import UserFactory
@@ -114,19 +119,63 @@ async def test_morning_and_evening_cover_each_other(make_user: UserFactory) -> N
         assert await on("Day", 11) == {} == await on("Day", 12)
 
 
-def test_fetch_refuses_a_failed_login(monkeypatch: Any) -> None:
-    class Opener:
-        addheaders: list[tuple[str, str]] = []
+@pytest.fixture
+def roster_app() -> Iterator[tuple[str, dict[str, Any]]]:
+    """A stand-in for the roster's login form, on a real socket."""
+    state: dict[str, Any] = {"status": 200, "home": 200, "form": None}
 
-        def open(self, *a: Any, **k: Any) -> Any:
-            return type(
-                "R", (), {"close": lambda self: None, "read": lambda self: json.dumps([])}
-            )()
+    class Handler(BaseHTTPRequestHandler):
+        def _answer(self, status: int, *headers: tuple[str, str]) -> None:
+            self.send_response(status)
+            for h in headers:
+                self.send_header(*h)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
-    monkeypatch.setattr(roster, "build_opener", lambda *a: Opener())
-    try:
-        roster.fetch("https://roster.invalid", "u", "p", NOW)
-    except RuntimeError as e:
-        assert "login failed" in str(e)
-    else:
-        raise AssertionError("expected a failed login")
+        def do_GET(self) -> None:
+            if self.path == "/accounts/login/":
+                self._answer(state["status"], ("Set-Cookie", "csrftoken=tok; Path=/"))
+            else:
+                self._answer(state["home"])
+
+        def do_POST(self) -> None:
+            raw = self.rfile.read(int(self.headers["Content-Length"])).decode()
+            state["form"] = form = dict(parse_qsl(raw))
+            if form["password"] == "right":
+                self._answer(302, ("Set-Cookie", "sessionid=s; Path=/"), ("Location", "/"))
+            else:
+                self._answer(200)
+
+        def log_message(self, *a: Any) -> None:
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", state
+    server.shutdown()
+    server.server_close()
+
+
+def test_sign_in_accepted_even_if_the_next_page_fails(
+    roster_app: tuple[str, dict[str, Any]],
+) -> None:
+    base, state = roster_app
+    sign_in(base, "ann", "right", 5)
+    assert state["form"] == {"username": "ann", "password": "right", "csrfmiddlewaretoken": "tok"}
+    state["home"] = 500
+    sign_in(base, "ann", "right", 5)
+
+
+def test_sign_in_tells_a_wrong_password_from_an_outage(
+    roster_app: tuple[str, dict[str, Any]],
+) -> None:
+    base, state = roster_app
+    with pytest.raises(RosterRejected):
+        sign_in(base, "ann", "wrong", 5)
+    with pytest.raises(RuntimeError, match="login failed"):  # the sync stops too
+        roster.fetch(base, "ann", "wrong", NOW)
+    state["status"] = 503
+    with pytest.raises(RosterUnavailable):
+        sign_in(base, "ann", "right", 5)
+    with pytest.raises(RosterUnavailable):
+        sign_in("http://127.0.0.1:1", "ann", "right", 5)

@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import secrets
 import uuid
@@ -9,14 +10,24 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.redis import redis_client
+from app.core.roster import RosterRejected, RosterUnavailable, sign_in
 from app.core.security import hash_password, verify_password
 from app.modules.users.models import RefreshToken, Role, User, UserRole
 
 # Verified against when the email is unknown so both failures cost the same.
 _DUMMY_HASH = hash_password("timing-equaliser")
 
+ROSTER_TIMEOUT = 5
+ROSTER_ATTEMPTS = 10
+ROSTER_WINDOW = 15 * 60
+
 
 class AuthError(Exception):
+    pass
+
+
+class TooManyAttempts(Exception):
     pass
 
 
@@ -54,7 +65,43 @@ async def get_roles(s: AsyncSession, user_id: uuid.UUID) -> list[str]:
     return sorted((await s.scalars(q)).all())
 
 
+async def _authenticate_roster(s: AsyncSession, username: str, password: str) -> User:
+    """The roster app checks the password. It is never stored here."""
+    user = await s.scalar(select(User).where(User.username == username, User.is_active))
+    if user is None or user.username is None:  # unknown here: the roster is not asked
+        verify_password(password, _DUMMY_HASH)
+        raise AuthError("invalid credentials")
+    # Guesses reach the roster from our address; a block there would stop the shift sync too.
+    # Counted before the check so that parallel guesses cannot slip past the limit.
+    key = f"roster-login:{user.id}"
+    async with redis_client.pipeline(transaction=True) as p:
+        p.incr(key)
+        p.expire(key, ROSTER_WINDOW, nx=True)
+        attempts, _ = await p.execute()
+    if attempts > ROSTER_ATTEMPTS:
+        raise TooManyAttempts
+    try:
+        # the stored spelling: usernames are case-sensitive in the roster, not here
+        await asyncio.to_thread(
+            sign_in, get_settings().roster_url, user.username, password, ROSTER_TIMEOUT
+        )
+    except RosterRejected:
+        raise AuthError("invalid credentials") from None
+    except RosterUnavailable:
+        await redis_client.decr(key)  # not a guess: an outage must not lock anyone out
+        raise
+    await redis_client.delete(key)
+    if user.must_change_password:
+        # They proved who they are without the temporary password, so it must stop working.
+        user.password_hash = None
+        user.must_change_password = False
+    user.last_login_at = datetime.now(UTC)
+    return user
+
+
 async def authenticate(s: AsyncSession, email: str, password: str) -> User:
+    if "@" not in email:
+        return await _authenticate_roster(s, email.strip(), password)
     user = await s.scalar(select(User).where(User.email == email))
     ok = verify_password(
         password, user.password_hash if user and user.password_hash else _DUMMY_HASH

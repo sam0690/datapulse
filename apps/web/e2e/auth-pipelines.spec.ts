@@ -8,7 +8,7 @@ const ADMIN = { email: "admin@example.com", password: "e2e-password-1" };
 async function signIn(page: import("@playwright/test").Page, password = ADMIN.password) {
   await page.goto("/login");
   await page.waitForLoadState("networkidle"); // form must be hydrated before we type
-  await page.getByLabel("Work email").fill(ADMIN.email);
+  await page.getByLabel("Username or email").fill(ADMIN.email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
@@ -20,7 +20,7 @@ test("protected pages send a signed-out visitor to login", async ({ page }) => {
 
 test("wrong password shows an error and stays on login", async ({ page }) => {
   await signIn(page, "wrong");
-  await expect(page.getByText("Email or password is wrong")).toBeVisible();
+  await expect(page.getByText("Username or password is wrong")).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 });
 

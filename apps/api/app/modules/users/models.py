@@ -25,6 +25,8 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     email: Mapped[str] = mapped_column(CITEXT, unique=True)
+    # roster app username, set by an admin; the roster checks the password that goes with it
+    username: Mapped[str | None] = mapped_column(CITEXT, unique=True)
     full_name: Mapped[str] = mapped_column(Text)
     password_hash: Mapped[str | None] = mapped_column(Text)
     auth_provider: Mapped[str] = mapped_column(Text, server_default="local")

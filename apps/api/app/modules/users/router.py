@@ -31,7 +31,7 @@ async def _out(s: AsyncSession, u: User) -> UserOut:
         )
     ).all()
     return UserOut(
-        id=u.id, email=u.email, full_name=u.full_name, timezone=u.timezone,
+        id=u.id, email=u.email, username=u.username, full_name=u.full_name, timezone=u.timezone,
         is_active=u.is_active, roles=sorted(names),
     )  # fmt: skip
 
@@ -72,17 +72,18 @@ async def get_user(user_id: uuid.UUID, s: Session, _: CurrentUser) -> UserOut:
 async def invite(body: InviteIn, s: Session, request: Request, me: AdminUser) -> InviteOut:
     password = secrets.token_urlsafe(12)
     u = User(
-        id=uuid.uuid4(), email=body.email, full_name=body.full_name,
+        id=uuid.uuid4(), email=body.email, username=body.username or None, full_name=body.full_name,
         password_hash=hash_password(password), must_change_password=True,
     )  # fmt: skip
     s.add(u)
     try:
         await s.flush()
-    except IntegrityError:
-        raise HTTPException(409, "Email already registered") from None
+    except IntegrityError as e:
+        taken = "Username" if "users_username_key" in str(e.orig) else "Email"
+        raise HTTPException(409, f"{taken} already registered") from None
     await _set_roles(s, u.id, body.roles)
     await audit(s, request, actor_id=me.id, action="create", entity_type="user", entity_id=u.id,
-                after={"email": u.email, "roles": body.roles})  # fmt: skip
+                after={"email": u.email, "username": u.username, "roles": body.roles})  # fmt: skip
     await s.commit()
     return InviteOut(**(await _out(s, u)).model_dump(), temporary_password=password)
 
@@ -109,7 +110,9 @@ async def patch_user(
     user_id: uuid.UUID, body: UserPatch, s: Session, request: Request, me: AdminUser
 ) -> UserOut:
     u = await _get(s, user_id)
-    data = body.model_dump(exclude_unset=True, exclude_none=True)  # none of these can be cleared
+    data = body.model_dump(exclude_unset=True, exclude_none=True)  # only username can be cleared
+    if "username" in data:
+        data["username"] = data["username"] or None
     if "timezone" in data:
         try:
             ZoneInfo(data["timezone"])
@@ -126,6 +129,10 @@ async def patch_user(
     before = {k: getattr(u, k) for k in data}
     for k, v in data.items():
         setattr(u, k, v)
+    try:
+        await s.flush()
+    except IntegrityError:
+        raise HTTPException(409, "Username already registered") from None
     await audit(s, request, actor_id=me.id, action="update", entity_type="user", entity_id=u.id,
                 before=before, after=data)  # fmt: skip
     await s.commit()

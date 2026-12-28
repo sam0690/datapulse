@@ -9,15 +9,13 @@ import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from http.cookiejar import CookieJar
 from typing import Any
-from urllib.parse import urlencode
-from urllib.request import HTTPCookieProcessor, build_opener
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.roster import sign_in
 from app.modules.shifts import service
 from app.modules.shifts.models import ShiftAssignment, ShiftInstance, ShiftTemplate
 from app.modules.users.models import User
@@ -34,13 +32,7 @@ def fetch(base: str, username: str, password: str, now: datetime) -> tuple[Rows,
     """(employees, assignments) for every month the sync window touches. Blocking: run in a thread.
     Raises on any login, HTTP or format problem, so a bad answer never reaches the database."""
     base = base.rstrip("/")
-    jar = CookieJar()
-    opener = build_opener(HTTPCookieProcessor(jar))
-    # Cloudflare rejects Python's default User-Agent
-    opener.addheaders = [("User-Agent", "datapulse-roster-sync")]
-
-    def cookie(name: str) -> str | None:
-        return next((c.value for c in jar if c.name == name), None)
+    opener = sign_in(base, username, password, TIMEOUT)
 
     def get(path: str) -> Rows:
         with opener.open(f"{base}{path}", timeout=TIMEOUT) as r:
@@ -48,18 +40,6 @@ def fetch(base: str, username: str, password: str, now: datetime) -> tuple[Rows,
         if not isinstance(out, list):
             raise RuntimeError(f"roster {path}: expected a list")
         return out
-
-    login = f"{base}/accounts/login/"
-    opener.open(login, timeout=TIMEOUT).close()  # sets the CSRF cookie
-    form = {
-        "username": username,
-        "password": password,
-        "csrfmiddlewaretoken": cookie("csrftoken") or "",
-    }
-    opener.addheaders.append(("Referer", login))
-    opener.open(login, urlencode(form).encode(), timeout=TIMEOUT).close()
-    if cookie("sessionid") is None:
-        raise RuntimeError("roster login failed")
 
     # a day either side: a night shift still running, and time zones ahead of UTC
     first, last = now.date() - timedelta(days=1), now.date() + AHEAD + timedelta(days=1)

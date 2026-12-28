@@ -19,7 +19,7 @@ export default function AdminUsers() {
   const users = useUsers();
   const actions = useUserActions();
   const [msg, setMsg] = React.useState("");
-  const [invite, setInvite] = React.useState({ email: "", full_name: "", role: "monitor" as Role });
+  const [invite, setInvite] = React.useState({ email: "", full_name: "", username: "", role: "monitor" as Role });
   const [created, setCreated] = React.useState<{ email: string; pw: string } | null>(null);
 
   const setRoles = (id: string, roles: Role[]) =>
@@ -29,6 +29,13 @@ export default function AdminUsers() {
   const setActive = (id: string, active: boolean) =>
     actions.setActive.mutate({ id, active }, {
       onSuccess: (r) => setMsg(r.response.ok ? "" : r.response.status === 409 ? "You cannot deactivate yourself." : "Could not update the user."),
+    });
+
+  const setUsername = (id: string, username: string) =>
+    actions.setUsername.mutate({ id, username }, {
+      onSuccess: (r) =>
+        setMsg(r.response.ok ? "Roster username saved." : r.response.status === 409 ? "Someone else already has that roster username." : "Could not save the username. It cannot contain an @."),
+      onError: () => setMsg("Could not save the username."),
     });
 
   const closeDialog = React.useCallback(() => setCreated(null), []);
@@ -54,12 +61,12 @@ export default function AdminUsers() {
     e.preventDefault();
     setMsg("");
     setCreated(null);
-    const r = await actions.invite({ email: invite.email, full_name: invite.full_name, roles: [invite.role] });
+    const r = await actions.invite({ email: invite.email, full_name: invite.full_name, username: invite.username, roles: [invite.role] });
     if (r.data) {
       setCreated({ email: r.data.email, pw: r.data.temporary_password });
-      setInvite({ email: "", full_name: "", role: "monitor" });
+      setInvite({ email: "", full_name: "", username: "", role: "monitor" });
     } else {
-      setMsg(r.response.status === 409 ? "That email is already registered." : "Write a valid email and a name.");
+      setMsg(r.response.status === 409 ? "That email or roster username is already registered." : "Write a valid email and a name. A roster username cannot contain an @.");
     }
   }
 
@@ -67,9 +74,10 @@ export default function AdminUsers() {
     <>
       <h1 className="mb-12 text-4xl">Users</h1>
 
-      <form onSubmit={onInvite} className="mb-12 grid max-w-4xl items-end gap-4 md:grid-cols-[1fr_1fr_160px_auto]">
+      <form onSubmit={onInvite} className="mb-12 grid max-w-5xl items-end gap-4 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_160px_auto]">
         <Field label="Email" type="email" required value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} />
         <Field label="Full name" required value={invite.full_name} onChange={(e) => setInvite({ ...invite, full_name: e.target.value })} />
+        <Field label="Roster username (optional)" autoComplete="off" maxLength={150} value={invite.username} onChange={(e) => setInvite({ ...invite, username: e.target.value })} />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="inv-role" className="text-sm font-medium">
             Role
@@ -95,10 +103,11 @@ export default function AdminUsers() {
       )}
 
       <div className="overflow-x-auto border-y border-line">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="w-full min-w-[960px] text-left text-sm">
           <thead className="text-muted">
             <tr className="border-b border-line">
               <th scope="col" className="h-10 px-3 font-medium">Name</th>
+              <th scope="col" className="px-3 font-medium">Roster username</th>
               <th scope="col" className="px-3 font-medium">Roles</th>
               <th scope="col" className="px-3 font-medium">Status</th>
             </tr>
@@ -109,6 +118,28 @@ export default function AdminUsers() {
                 <td className="px-3 py-3">
                   <div className="font-medium">{u.full_name}</div>
                   <div className="text-muted">{u.email}</div>
+                </td>
+                <td className="px-3 py-3">
+                  <form
+                    className="flex items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setUsername(u.id, String(new FormData(e.currentTarget).get("username")));
+                    }}
+                  >
+                    <input
+                      key={u.username}
+                      name="username"
+                      aria-label={`Roster username of ${u.full_name}`}
+                      defaultValue={u.username ?? ""}
+                      maxLength={150}
+                      autoComplete="off"
+                      className="h-9 w-36 rounded-sm border border-ink/30 bg-bg px-2"
+                    />
+                    <Button size="sm" variant="secondary" type="submit" aria-label={`Save roster username of ${u.full_name}`}>
+                      Save
+                    </Button>
+                  </form>
                 </td>
                 <td className="px-3 py-3">
                   <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
