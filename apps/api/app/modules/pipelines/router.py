@@ -51,7 +51,7 @@ async def list_pipelines(
     s: Session,
     _: CurrentUser,
     q: str | None = None,
-    criticality: str | None = Query(None, pattern="^P[1-4]$"),
+    criticality: str | None = Query(None, pattern="^P[0-4]$"),
     team_id: uuid.UUID | None = None,
     include_archived: bool = False,
     limit: int = Query(50, ge=1, le=200),

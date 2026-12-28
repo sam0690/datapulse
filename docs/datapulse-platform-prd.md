@@ -126,8 +126,8 @@ Permissions are enforced in the API (RBAC), never only in the UI.
 IDs are referenced in tickets and tests.
 
 ### 5.1 Pipelines registry
-- **PIP-1** Monitors, Leads and Admins **manually** create, edit and archive pipelines in the app: name (unique), description, owner team, owner user, source system, target system, orchestrator (free text, e.g. Airflow, dbt, ADF), external ID (optional, e.g. Airflow DAG id, kept for future integrations), schedule (cron or free text), criticality (P1–P4), tags. There is no automatic sync from any tool in v1.
-- **PIP-4** Optional one-off CSV upload of an existing pipeline list (same fields) to save typing on day one.
+- **PIP-1** Monitors, Leads and Admins **manually** create, edit and archive pipelines in the app: name (unique), description, owner team, owner (free text; a user's email also links that user), expected duration, SLA, source system, target system, orchestrator (free text, e.g. Airflow, dbt, ADF), external ID (optional, e.g. Airflow DAG id, kept for future integrations), schedule (cron or free text), criticality (P0–P4, P0 is the most urgent), tags. There is no automatic sync from any tool in v1.
+- **PIP-4** Optional one-off CSV upload of an existing pipeline list (same fields; the data team's headers `workflow_name`, `priority`, `owner_name`, `scheduler`, `duration_time` also work) to save typing on day one.
 - **PIP-2** Pipeline page shows incident history, recurrence counts by cause, open tasks, last known health.
 - **PIP-3** Archived pipelines are hidden from pickers but keep their history. Admins can permanently delete a pipeline that has no incidents (test or mistaken entries).
 
@@ -418,7 +418,7 @@ CREATE TABLE refresh_tokens (
 ### 8.3 Pipelines
 
 ```sql
-CREATE TYPE criticality AS ENUM ('P1','P2','P3','P4');
+CREATE TYPE criticality AS ENUM ('P0','P1','P2','P3','P4');
 CREATE TYPE pipeline_health AS ENUM ('healthy','degraded','failing','unknown');
 
 CREATE TABLE pipelines (
@@ -427,12 +427,15 @@ CREATE TABLE pipelines (
   slug            text NOT NULL UNIQUE,
   description     text,
   owner_team_id   uuid REFERENCES teams(id),
+  owner           text,                -- free text; owners often have no account
   owner_user_id   uuid REFERENCES users(id),
   orchestrator    text,                -- airflow | dbt | adf | glue | custom
   external_id     text,                -- e.g. Airflow dag_id
   source_system   text,
   target_system   text,
   schedule        text,                -- cron expression / free text
+  expected_duration text,
+  sla             text,
   criticality     criticality NOT NULL DEFAULT 'P3',
   health          pipeline_health NOT NULL DEFAULT 'unknown',
   health_updated_at timestamptz,

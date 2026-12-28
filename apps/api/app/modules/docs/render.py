@@ -209,7 +209,7 @@ async def build_model(
             "id": str(p.id), "name": p.name, "slug": p.slug, "criticality": p.criticality,
             "schedule": p.schedule, "orchestrator": p.orchestrator,
             "source_system": p.source_system, "target_system": p.target_system,
-            "technical_owner": users.get(p.owner_user_id) if p.owner_user_id else None, "team": team.name if team else None,
+            "technical_owner": users.get(p.owner_user_id) if p.owner_user_id else p.owner, "team": team.name if team else None,
         },  # fmt: skip
         "doc": {
             "purpose": doc.purpose, "business_owner": doc.business_owner,

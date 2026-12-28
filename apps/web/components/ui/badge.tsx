@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 
 const tone: Record<string, string> = {
+  P0: "border-sev1 bg-sev1 text-white",
   P1: "border-sev1 text-sev1",
   P2: "border-sev2 text-sev2",
   P3: "border-line text-muted",

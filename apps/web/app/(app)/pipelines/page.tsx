@@ -65,7 +65,7 @@ export default function PipelinesPage() {
         <input
           id="q"
           type="search"
-          placeholder="Search name, external id, description"
+          placeholder="Search name, owner, external id, description"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="h-10 w-full max-w-sm rounded-sm border border-ink/30 px-3 hover:border-ink"
@@ -75,7 +75,7 @@ export default function PipelinesPage() {
         </label>
         <select id="crit" value={crit} onChange={(e) => setCrit(e.target.value)} className="h-10 rounded-sm border border-ink/30 px-3">
           <option value="">All criticality</option>
-          {["P1", "P2", "P3", "P4"].map((c) => (
+          {["P0", "P1", "P2", "P3", "P4"].map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>

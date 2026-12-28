@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +24,14 @@ from app.modules.teams.models import Team
 from app.modules.users.models import User
 
 MAX_IMPORT_ROWS = 1000
+# The data team's own headers, so their list imports as it is
+CSV_ALIASES = {
+    "workflow_name": "name",
+    "priority": "criticality",
+    "owner_name": "owner",
+    "scheduler": "schedule",
+    "duration_time": "expected_duration",
+}
 
 
 def slugify(name: str) -> str:
@@ -39,6 +47,16 @@ async def _check_refs(
         raise HTTPException(422, "owner_user_id does not exist")
 
 
+async def _sync_owner(s: AsyncSession, v: dict[str, Any]) -> None:
+    """`owner` is what people read, `owner_user_id` who is notified. Fill the one not given."""
+    if "owner" in v and not v.get("owner_user_id"):
+        email = (v["owner"] or "").strip().lower()
+        v["owner_user_id"] = await s.scalar(select(User.id).where(func.lower(User.email) == email))
+    elif "owner_user_id" in v and not v.get("owner"):
+        user = await s.get(User, v["owner_user_id"]) if v["owner_user_id"] else None
+        v["owner"] = user.full_name if user else None
+
+
 async def get_by_ref(s: AsyncSession, ref: str) -> Pipeline:
     try:
         p = await s.get(Pipeline, uuid.UUID(ref))
@@ -51,10 +69,12 @@ async def get_by_ref(s: AsyncSession, ref: str) -> Pipeline:
 
 async def create(s: AsyncSession, data: PipelineCreate, actor_id: uuid.UUID) -> Pipeline:
     await _check_refs(s, data.owner_team_id, data.owner_user_id)
+    values = data.model_dump()
+    await _sync_owner(s, values)
     slug = slugify(data.name)
     if await s.scalar(select(Pipeline.id).where(Pipeline.slug == slug)):
         slug = f"{slug}-{uuid.uuid4().hex[:6]}"
-    p = Pipeline(id=uuid.uuid4(), slug=slug, created_by=actor_id, **data.model_dump())
+    p = Pipeline(id=uuid.uuid4(), slug=slug, created_by=actor_id, **values)
     s.add(p)
     try:
         await s.flush()
@@ -76,6 +96,9 @@ async def patch(s: AsyncSession, p: Pipeline, data: PipelinePatch) -> dict[str, 
     ):
         raise HTTPException(422, "name and criticality cannot be null")
     await _check_refs(s, changes.get("owner_team_id"), changes.get("owner_user_id"))
+    if changes.get("owner") == p.owner:
+        changes.pop("owner", None)  # unchanged: keep the linked user
+    await _sync_owner(s, changes)
     diff = {
         k: {"before": getattr(p, k), "after": v} for k, v in changes.items() if getattr(p, k) != v
     }
@@ -131,6 +154,7 @@ async def list_page(
         stmt = stmt.where(
             Pipeline.name.ilike(like)
             | Pipeline.external_id.ilike(like)
+            | Pipeline.owner.ilike(like)
             | Pipeline.description.ilike(like)
         )
     if cursor:
@@ -159,12 +183,15 @@ def _csv_row_to_create(
         name=val("name") or "",
         description=val("description"),
         owner_team_id=teams[team.lower()] if team else None,
+        owner=val("owner"),
         owner_user_id=users[user] if user else None,
         orchestrator=val("orchestrator"),
         external_id=val("external_id"),
         source_system=val("source_system"),
         target_system=val("target_system"),
         schedule=val("schedule"),
+        expected_duration=val("expected_duration"),
+        sla=val("sla"),
         criticality=(val("criticality") or "P3").upper(),
         tags=tags,
     )
@@ -177,9 +204,11 @@ async def import_csv(s: AsyncSession, raw: bytes, actor_id: uuid.UUID) -> Import
     except UnicodeDecodeError:
         raise HTTPException(422, "File must be UTF-8 CSV") from None
     reader = csv.DictReader(io.StringIO(text))
-    if not reader.fieldnames or "name" not in [f.strip() for f in reader.fieldnames]:
-        raise HTTPException(422, "CSV needs a header row with at least a 'name' column")
-    reader.fieldnames = [f.strip().lower() for f in reader.fieldnames]
+    heads = [f.strip().lower() for f in reader.fieldnames or []]
+    heads = [a if (a := CSV_ALIASES.get(h, h)) not in heads else h for h in heads]
+    if "name" not in heads:
+        raise HTTPException(422, "CSV needs a header row with a 'name' or 'workflow_name' column")
+    reader.fieldnames = heads
     teams = {n.lower(): i for n, i in (await s.execute(select(Team.name, Team.id))).all()}
     users = {e.lower(): i for e, i in (await s.execute(select(User.email, User.id))).all()}
     existing = {n for (n,) in (await s.execute(select(Pipeline.name))).all()}

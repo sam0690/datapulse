@@ -148,6 +148,43 @@ async def test_csv_import_creates_skips_and_reports(
     assert created["owner_user_id"] == str(me.id)
 
 
+async def test_csv_import_takes_the_data_teams_headers(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    await login(client, make_user, "monitor")
+    a, b = uniq("wf"), uniq("wf")
+    text = f"workflow_name,owner_name,priority,duration_time,sla\n{a},x@example.com,p0,2h50m,5:30 AM\n{b},,p1,,\n"
+    files = {"file": ("p.csv", io.BytesIO(text.encode()), "text/csv")}
+    r = await client.post(f"{P}/import-csv", files=files)
+    assert r.json() == {"created": 2, "skipped_existing": 0, "errors": []}
+    p0 = (await client.get(P, params={"q": "wf", "criticality": "P0"})).json()["items"]
+    assert [p["name"] for p in p0] == [a]
+    assert (p0[0]["owner"], p0[0]["owner_user_id"]) == ("x@example.com", None)  # no account needed
+    assert (p0[0]["expected_duration"], p0[0]["sla"]) == ("2h50m", "5:30 AM")
+
+
+async def test_owner_text_links_the_user_with_that_email(
+    client: AsyncClient, make_user: UserFactory
+) -> None:
+    me = await login(client, make_user, "monitor")
+    p = await mk(client, owner=me.email.upper())
+    assert p["owner_user_id"] == str(me.id)
+
+    async def patch(body: dict[str, object]) -> dict[str, object]:
+        etag = (await client.get(f"{P}/{p['slug']}")).headers["ETag"]
+        r = await client.patch(f"{P}/{p['slug']}", json=body, headers={"If-Match": etag})
+        assert r.status_code == 200, r.text
+        return dict(r.json())
+
+    same = await patch({"owner": p["owner"], "sla": "6 AM"})
+    assert same["owner_user_id"] == str(me.id) and same["sla"] == "6 AM"
+    other = await patch({"owner": "Somebody Else"})
+    assert other["owner"] == "Somebody Else" and other["owner_user_id"] is None
+    linked = await patch({"owner_user_id": str(me.id)})
+    assert linked["owner"] == me.full_name
+    assert (await patch({"owner": None}))["owner_user_id"] is None
+
+
 async def test_csv_import_needs_name_header(client: AsyncClient, make_user: UserFactory) -> None:
     await login(client, make_user, "monitor")
     r = await client.post(

@@ -2827,6 +2827,8 @@ export interface components {
             description?: string | null;
             /** Owner Team Id */
             owner_team_id?: string | null;
+            /** Owner */
+            owner?: string | null;
             /** Owner User Id */
             owner_user_id?: string | null;
             /** Orchestrator */
@@ -2839,12 +2841,16 @@ export interface components {
             target_system?: string | null;
             /** Schedule */
             schedule?: string | null;
+            /** Expected Duration */
+            expected_duration?: string | null;
+            /** Sla */
+            sla?: string | null;
             /**
              * Criticality
              * @default P3
              * @enum {string}
              */
-            criticality?: "P1" | "P2" | "P3" | "P4";
+            criticality?: "P0" | "P1" | "P2" | "P3" | "P4";
             /** Tags */
             tags?: string[];
             /** Name */
@@ -2856,6 +2862,8 @@ export interface components {
             description?: string | null;
             /** Owner Team Id */
             owner_team_id?: string | null;
+            /** Owner */
+            owner?: string | null;
             /** Owner User Id */
             owner_user_id?: string | null;
             /** Orchestrator */
@@ -2868,12 +2876,16 @@ export interface components {
             target_system?: string | null;
             /** Schedule */
             schedule?: string | null;
+            /** Expected Duration */
+            expected_duration?: string | null;
+            /** Sla */
+            sla?: string | null;
             /**
              * Criticality
              * @default P3
              * @enum {string}
              */
-            criticality?: "P1" | "P2" | "P3" | "P4";
+            criticality?: "P0" | "P1" | "P2" | "P3" | "P4";
             /** Tags */
             tags?: string[];
             /**
@@ -2917,6 +2929,8 @@ export interface components {
             description?: string | null;
             /** Owner Team Id */
             owner_team_id?: string | null;
+            /** Owner */
+            owner?: string | null;
             /** Owner User Id */
             owner_user_id?: string | null;
             /** Orchestrator */
@@ -2929,8 +2943,12 @@ export interface components {
             target_system?: string | null;
             /** Schedule */
             schedule?: string | null;
+            /** Expected Duration */
+            expected_duration?: string | null;
+            /** Sla */
+            sla?: string | null;
             /** Criticality */
-            criticality?: ("P1" | "P2" | "P3" | "P4") | null;
+            criticality?: ("P0" | "P1" | "P2" | "P3" | "P4") | null;
             /** Tags */
             tags?: string[] | null;
         };

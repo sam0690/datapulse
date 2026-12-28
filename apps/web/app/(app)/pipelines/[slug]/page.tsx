@@ -11,7 +11,6 @@ import { useConfirm } from "@/components/ui/confirm";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { useArchivePipeline, usePipeline, usePipelineActions, usePipelineStats } from "@/features/pipelines/hooks";
 import { useTeams } from "@/features/teams/hooks";
-import { useUsers } from "@/features/users/hooks";
 import { problemDetail } from "@/lib/api/unwrap";
 import { formatDuration, formatTime } from "@/lib/incidents";
 import { hasRole } from "@/lib/roles";
@@ -24,7 +23,6 @@ export default function PipelineDetail() {
   const [msg, setMsg] = React.useState("");
   const { data: p, isPending } = usePipeline(slug);
   const teams = useTeams();
-  const users = useUsers();
   const stats = usePipelineStats(slug);
   const toggle = useArchivePipeline(slug);
   const actions = usePipelineActions();
@@ -42,14 +40,15 @@ export default function PipelineDetail() {
   if (!p) return <p>Pipeline not found.</p>;
 
   const team = teams.data?.find((t) => t.id === p.owner_team_id)?.name;
-  const owner = users.data?.find((u) => u.id === p.owner_user_id)?.full_name;
   const rows: [string, React.ReactNode][] = [
     ["Description", p.description],
     ["Owner team", team],
-    ["Owner", owner],
+    ["Owner", p.owner],
     ["Orchestrator", p.orchestrator],
     ["External id", p.external_id && <span className="font-mono">{p.external_id}</span>],
     ["Schedule", p.schedule && <span className="font-mono">{p.schedule}</span>],
+    ["Expected duration", p.expected_duration],
+    ["SLA", p.sla],
     ["Source", p.source_system],
     ["Target", p.target_system],
     ["Tags", p.tags?.length ? p.tags.join(", ") : null],

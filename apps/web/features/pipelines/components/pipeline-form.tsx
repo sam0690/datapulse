@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { useTeams } from "@/features/teams/hooks";
-import { useUsers } from "@/features/users/hooks";
 import type { Pipeline } from "@/lib/api/types";
 
 import { usePipelineActions } from "../hooks";
@@ -23,10 +22,12 @@ const schema = z.object({
   source_system: z.string(),
   target_system: z.string(),
   schedule: z.string(),
-  criticality: z.enum(["P1", "P2", "P3", "P4"]),
+  expected_duration: z.string().max(200),
+  sla: z.string().max(200),
+  criticality: z.enum(["P0", "P1", "P2", "P3", "P4"]),
   tags: z.string(),
   owner_team_id: z.string(),
-  owner_user_id: z.string(),
+  owner: z.string().max(200),
 });
 type Values = z.infer<typeof schema>;
 
@@ -41,10 +42,12 @@ function toValues(p?: Pipeline): Values {
     source_system: p?.source_system ?? "",
     target_system: p?.target_system ?? "",
     schedule: p?.schedule ?? "",
+    expected_duration: p?.expected_duration ?? "",
+    sla: p?.sla ?? "",
     criticality: (p?.criticality as Values["criticality"]) ?? "P3",
     tags: (p?.tags ?? []).join(", "),
     owner_team_id: p?.owner_team_id ?? "",
-    owner_user_id: p?.owner_user_id ?? "",
+    owner: p?.owner ?? "",
   };
 }
 
@@ -53,7 +56,6 @@ export function PipelineForm({ pipeline }: { pipeline?: Pipeline }) {
   const actions = usePipelineActions();
   const [status, setStatus] = React.useState("");
   const teams = useTeams();
-  const users = useUsers();
   const {
     register,
     handleSubmit,
@@ -70,10 +72,12 @@ export function PipelineForm({ pipeline }: { pipeline?: Pipeline }) {
       source_system: blank(v.source_system),
       target_system: blank(v.target_system),
       schedule: blank(v.schedule),
+      expected_duration: blank(v.expected_duration),
+      sla: blank(v.sla),
       criticality: v.criticality,
       tags: v.tags.split(",").map((t) => t.trim()).filter(Boolean),
       owner_team_id: blank(v.owner_team_id),
-      owner_user_id: blank(v.owner_user_id),
+      owner: blank(v.owner),
     };
     const res = await actions.save(body, pipeline);
     if (res.data) {
@@ -109,11 +113,13 @@ export function PipelineForm({ pipeline }: { pipeline?: Pipeline }) {
         />
       </div>
       <Select label="Criticality" {...register("criticality")}>
-        {["P1", "P2", "P3", "P4"].map((c) => (
+        {["P0", "P1", "P2", "P3", "P4"].map((c) => (
           <option key={c}>{c}</option>
         ))}
       </Select>
       <Field label="Schedule (cron or words)" {...register("schedule")} />
+      <Field label="Expected duration (e.g. 30 min)" {...register("expected_duration")} />
+      <Field label="SLA (e.g. ready by 5:30 AM)" {...register("sla")} />
       <Field label="Orchestrator (Airflow, dbt, ADF…)" {...register("orchestrator")} />
       <Field label="External id (e.g. Airflow DAG id)" {...register("external_id")} />
       <Field label="Source system" {...register("source_system")} />
@@ -126,14 +132,7 @@ export function PipelineForm({ pipeline }: { pipeline?: Pipeline }) {
           </option>
         ))}
       </Select>
-      <Select label="Owner" {...register("owner_user_id")}>
-        <option value="">None</option>
-        {users.data?.map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.full_name}
-          </option>
-        ))}
-      </Select>
+      <Field label="Owner (name or email)" {...register("owner")} />
       <div className="md:col-span-2">
         <Field label="Tags (comma separated)" {...register("tags")} />
       </div>
