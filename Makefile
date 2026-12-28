@@ -8,7 +8,7 @@ RUN  := .run
 
 .DEFAULT_GOAL := help
 .PHONY: help dev dev-up dev-down dev-infra dev-infra-down dev-migrate dev-seed storage-check storage-cors dev-status dev-logs \
-        dev-api dev-worker dev-web test lint ci ci-quick _ci-guard \
+        dev-api dev-worker dev-web test lint ci ci-quick _ci-guard autodeploy-on autodeploy-off autodeploy-logs \
         prod-check prod-build prod-up prod-down prod-restart prod-ps prod-logs prod-migrate prod-storage-check prod-storage-cors prod-backup prod-restore-drill
 
 help: ## this list
@@ -109,6 +109,23 @@ prod-build: prod-check ## build the api and web images
 prod-up: prod-check ## build and start production (migrations run first, automatically)
 	$(PROD) up -d --build
 	@$(PROD) ps
+
+AGENT := $(HOME)/Library/LaunchAgents/com.datapulse.autodeploy.plist
+
+autodeploy-on: prod-check ## Mac only: deploy every main commit that passes CI, checked every 2 minutes
+	@test "$$(uname)" = Darwin || { echo "run this on the production Mac"; exit 1; }
+	@mkdir -p $(RUN) $(dir $(AGENT))
+	@sed -e 's|@REPO@|$(CURDIR)|g' infra/launchd/autodeploy.plist > $(AGENT)
+	@launchctl bootout gui/$$(id -u) $(AGENT) 2>/dev/null || true
+	launchctl bootstrap gui/$$(id -u) $(AGENT)
+	@echo "on. Log: make autodeploy-logs"
+
+autodeploy-off: ## Mac only: stop deploying automatically
+	launchctl bootout gui/$$(id -u) $(AGENT)
+	rm -f $(AGENT)
+
+autodeploy-logs: ## follow the automatic deploy log
+	tail -n 50 -f $(RUN)/autodeploy.log
 
 prod-down: ## stop production (data volumes are kept)
 	$(PROD) down

@@ -34,6 +34,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      - name: Create the test buckets
+        run: uv run python -c "import asyncio; from app.core.storage import get_storage; asyncio.run(get_storage().ensure_buckets())"
       - run: uv run pytest -q
 
   web:
@@ -92,3 +94,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: playwright-report, path: apps/web/playwright-report }
+
+  # The production Mac follows this branch (infra/scripts/autodeploy.sh). Not a force push, so it never moves backwards.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [api, web, e2e]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: git push origin HEAD:refs/heads/production
