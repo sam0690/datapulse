@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from httpx import AsyncClient
 from sqlalchemy import text
@@ -157,15 +158,16 @@ async def test_edit_moves_future_shifts_and_delete_keeps_handover_history(
     async def mine() -> list[dict[str, Any]]:
         return [x for x in await week(client) if x["template_id"] == tid]
 
-    last = (await mine())[-1]  # days ahead, so it has not started
+    # tomorrow or later, so it has not started; not the last, which the edit can push out of the window
+    last = (await mine())[-2]
     body = {"user_ids": [str(mon.id)], "primary_id": str(mon.id)}
     await client.put(f"/api/v1/shifts/{last['id']}/assignments", json=body)
-    before = len(await mine())
 
     r = await client.patch(url, json={"start_time": "11:00", "end_time": "12:00"})
     assert r.status_code == 200, r.text
     after = await mine()
-    assert len(after) <= before  # one per day, none doubled
+    days = [datetime.fromisoformat(x["starts_at"]).astimezone(ZoneInfo(KTM)).date() for x in after]
+    assert len(days) == len(set(days))  # one per day, none doubled
     moved = next(x for x in after if x["id"] == last["id"])
     assert moved["starts_at"] != last["starts_at"]
     assert moved["primary"]["id"] == str(mon.id)
