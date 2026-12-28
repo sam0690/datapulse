@@ -1,14 +1,15 @@
 "use client";
 
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api/client";
+import { useBoard, useTaskList, useTaskWriters } from "@/features/tasks/hooks";
+import { useUsers } from "@/features/users/hooks";
 import type { Priority } from "@/lib/api/types";
+import { problemDetail } from "@/lib/api/unwrap";
 import { useDebounced } from "@/lib/hooks";
 import { useBoardRealtime } from "@/lib/realtime";
 import { hasRole } from "@/lib/roles";
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 export default function BoardList() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
-  const qc = useQueryClient();
+  const { bulkUpdate } = useTaskWriters();
   const canWrite = hasRole(me.roles, "monitor");
   const [q, setQ] = React.useState("");
   const [status, setStatus] = React.useState("");
@@ -28,32 +29,19 @@ export default function BoardList() {
   const [msg, setMsg] = React.useState("");
   const dq = useDebounced(q, 250);
 
-  const board = useQuery({ queryKey: ["board-info", id], queryFn: async () => (await api.GET("/api/v1/boards/{ref}", { params: { path: { ref: id } } })).data });
+  const board = useBoard(id);
   useBoardRealtime(board.data?.id);
-  const users = useQuery({ queryKey: ["users"], queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [] });
+  const users = useUsers();
 
-  const list = useInfiniteQuery({
-    queryKey: ["tasks", id, dq, status, mine, overdue],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) => {
-      const r = await api.GET("/api/v1/tasks", {
-        params: { query: { board: id, q: dq || undefined, status_id: status ? [status] : undefined, assigned_to_me: mine || undefined, overdue: overdue || undefined, limit: 50, cursor: pageParam } },
-      });
-      if (!r.data) throw new Error("Could not load tasks");
-      return r.data;
-    },
-    getNextPageParam: (p) => p.next_cursor ?? undefined,
-  });
+  const list = useTaskList({ board: id, q: dq, status, mine, overdue });
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const allOn = rows.length > 0 && rows.every((r) => picked.has(r.key));
 
   async function bulk(body: Record<string, unknown>) {
     setMsg("");
-    const r = await api.POST("/api/v1/tasks/bulk", { body: { keys: [...picked], ...body } as never });
-    if (!r.data) return setMsg(((r.error as { detail?: string })?.detail) ?? "Could not change the selected tasks.");
+    const r = await bulkUpdate({ keys: [...picked], ...body } as never);
+    if (!r.data) return setMsg(problemDetail(r.error, "Could not change the selected tasks."));
     setPicked(new Set());
-    void qc.invalidateQueries({ queryKey: ["tasks"] });
-    void qc.invalidateQueries({ queryKey: ["board"] });
   }
   const sel = "h-10 rounded-sm border border-ink/30 bg-bg px-3 text-sm hover:border-ink";
 

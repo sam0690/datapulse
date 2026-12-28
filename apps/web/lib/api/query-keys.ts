@@ -35,5 +35,20 @@ export const queryKeys = {
     thumb: (id: string) => ["att-thumb", id],
   },
   causes: { active: ["causes"], admin: ["admin-causes"] },
-  board: { all: ["board"] },
+  boards: ["boards"],
+  board: {
+    all: ["board"],
+    view: (ref: string) => ["board", ref],
+    info: (ref: string) => ["board-info", ref],
+    statuses: (ref: string) => ["board-statuses", ref],
+  },
+  tasks: {
+    all: ["tasks"],
+    list: (...filters: (string | boolean)[]) => ["tasks", ...filters],
+    mine: ["tasks", "mine"],
+    details: ["task"],
+    detail: (key: string) => ["task", key],
+    timelines: ["task-timeline"],
+    timeline: (key: string) => ["task-timeline", key],
+  },
 } as const;

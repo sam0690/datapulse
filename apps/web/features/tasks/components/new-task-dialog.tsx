@@ -1,7 +1,6 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -9,33 +8,32 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/client";
+import { useUsers } from "@/features/users/hooks";
+import { problemDetail } from "@/lib/api/unwrap";
 import { PRIORITIES, PRIORITY_LABEL, TYPES, TYPE_LABEL } from "@/lib/tasks";
+
+import { useTaskWriters } from "../hooks";
 
 export function NewTaskDialog({ board }: { board: string }) {
   const router = useRouter();
-  const qc = useQueryClient();
+  const { create } = useTaskWriters();
   const [open, setOpen] = React.useState(false);
   const [msg, setMsg] = React.useState("");
   const [v, setV] = React.useState({ title: "", description: "", type: "task", priority: "medium", assignee_id: "", due_date: "" });
-  const users = useQuery({ queryKey: ["users"], queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [] });
+  const users = useUsers();
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.value });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api.POST("/api/v1/tasks", {
-      body: {
-        board, title: v.title.trim(), description: v.description || null, type: v.type as never, priority: v.priority as never,
-        assignee_id: v.assignee_id || null, due_date: v.due_date || null,
-      },
+    const r = await create({
+      board, title: v.title.trim(), description: v.description || null, type: v.type as never, priority: v.priority as never,
+      assignee_id: v.assignee_id || null, due_date: v.due_date || null,
     });
     if (r.data) {
       setOpen(false);
       setV({ title: "", description: "", type: "task", priority: "medium", assignee_id: "", due_date: "" });
-      await qc.invalidateQueries({ queryKey: ["board"] });
-      await qc.invalidateQueries({ queryKey: ["tasks"] });
       router.push(`/tasks/${r.data.key}`);
-    } else setMsg(((r.error as { detail?: string })?.detail) ?? "Could not create the task.");
+    } else setMsg(problemDetail(r.error, "Could not create the task."));
   }
 
   return (

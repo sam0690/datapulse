@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
-import { TaskDetail } from "@/components/tasks/task-detail";
+import { TaskDetail } from "@/features/tasks/components/detail/task-detail";
 
 export default function TaskPage() {
   const { key } = useParams<{ key: string }>();

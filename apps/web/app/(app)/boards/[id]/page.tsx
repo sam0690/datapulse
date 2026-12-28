@@ -1,36 +1,24 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api/client";
+import { BoardSwitcher } from "@/features/tasks/components/board/board-switcher";
+import { Kanban } from "@/features/tasks/components/board/kanban";
+import { NewTaskDialog } from "@/features/tasks/components/new-task-dialog";
+import { useBoardView } from "@/features/tasks/hooks";
 import { useBoardRealtime } from "@/lib/realtime";
 import { hasRole } from "@/lib/roles";
-
-import { NewTaskDialog } from "@/components/tasks/new-task-dialog";
-
-import { BoardSwitcher } from "./board-switcher";
-import { Kanban } from "./kanban";
 
 export default function BoardPage() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const [mine, setMine] = React.useState(false);
   const [q, setQ] = React.useState("");
-  const view = useQuery({
-    queryKey: ["board", id],
-    queryFn: async () => {
-      const r = await api.GET("/api/v1/boards/{ref}/view", { params: { path: { ref: id } } });
-      if (r.response.status === 404) return null;
-      if (!r.data) throw new Error("Could not load the board");
-      return r.data;
-    },
-    refetchInterval: 60_000, // safety net if the socket is down
-  });
+  const view = useBoardView(id);
   useBoardRealtime(view.data?.board.id);
 
   if (view.isPending) return <p className="text-muted">Loading…</p>;

@@ -3,6 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 
+import { queryKeys } from "@/lib/api/query-keys";
+
 /*
  * One WebSocket per tab (TSK-7). The server only says "something changed on board X", so we
  * invalidate the board's queries and let TanStack refetch through the normal REST endpoints.
@@ -80,11 +82,11 @@ export function useChannel(channel: string | null, onMessage: Listener) {
 export function useBoardRealtime(boardId: string | undefined) {
   const qc = useQueryClient();
   useChannel(boardId ? `board:${boardId}` : null, (m) => {
-    void qc.invalidateQueries({ queryKey: ["board"] });
-    void qc.invalidateQueries({ queryKey: ["tasks"] });
+    void qc.invalidateQueries({ queryKey: queryKeys.board.all });
+    void qc.invalidateQueries({ queryKey: queryKeys.tasks.all });
     if (m.key) {
-      void qc.invalidateQueries({ queryKey: ["task", m.key] });
-      void qc.invalidateQueries({ queryKey: ["task-timeline", m.key] });
-    } else void qc.invalidateQueries({ queryKey: ["task"] });
+      void qc.invalidateQueries({ queryKey: queryKeys.tasks.detail(m.key) });
+      void qc.invalidateQueries({ queryKey: queryKeys.tasks.timeline(m.key) });
+    } else void qc.invalidateQueries({ queryKey: queryKeys.tasks.details });
   });
 }

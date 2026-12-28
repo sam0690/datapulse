@@ -3,7 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useParams, useRouter } from "next/navigation";
 
-import { TaskDetail } from "@/components/tasks/task-detail";
+import { TaskDetail } from "@/features/tasks/components/detail/task-detail";
 
 /* Intercepting route: clicking a card opens the task over the board (URL changes, board stays). */
 export default function TaskModal() {

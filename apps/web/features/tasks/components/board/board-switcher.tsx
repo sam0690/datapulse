@@ -1,32 +1,30 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { api } from "@/lib/api/client";
 import { hasRole } from "@/lib/roles";
+
+import { useBoards, useCreateBoard } from "../../hooks";
 
 /* Pick another board; leads can add one (TSK-3). Every board gets the default workflow. */
 export function BoardSwitcher({ current }: { current: string }) {
   const router = useRouter();
-  const qc = useQueryClient();
+  const createBoard = useCreateBoard();
   const me = useMe();
-  const boards = useQuery({ queryKey: ["boards"], queryFn: async () => (await api.GET("/api/v1/boards")).data ?? [] });
+  const boards = useBoards();
   const [adding, setAdding] = React.useState(false);
   const [v, setV] = React.useState({ key_prefix: "", name: "" });
   const [msg, setMsg] = React.useState("");
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api.POST("/api/v1/boards", { body: { key_prefix: v.key_prefix.toUpperCase(), name: v.name } });
-    if (r.data) {
-      await qc.invalidateQueries({ queryKey: ["boards"] });
-      router.push(`/boards/${r.data.key_prefix}`);
-    } else setMsg(r.response.status === 409 ? "That key prefix is taken." : "Use 2 to 6 capital letters or digits for the prefix, and a name.");
+    const r = await createBoard({ key_prefix: v.key_prefix.toUpperCase(), name: v.name });
+    if (r.data) router.push(`/boards/${r.data.key_prefix}`);
+    else setMsg(r.response.status === 409 ? "That key prefix is taken." : "Use 2 to 6 capital letters or digits for the prefix, and a name.");
   }
 
   return (
