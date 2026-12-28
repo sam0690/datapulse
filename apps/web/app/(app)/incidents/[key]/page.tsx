@@ -7,6 +7,7 @@ import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { SeverityBadge, StatusPill } from "@/components/ui/pills";
 import { Tabs } from "@/components/ui/tabs";
 import { api } from "@/lib/api/client";
@@ -43,6 +44,7 @@ export default function IncidentPage() {
 function Detail() {
   const { key } = useParams<{ key: string }>();
   const me = useMe();
+  const ask = useConfirm();
   const router = useRouter();
   const search = useSearchParams();
   const qc = useQueryClient();
@@ -68,6 +70,16 @@ function Detail() {
     if (to === "resolved") return setResolving(true);
     const r = await actions.transition(to);
     if (!r.ok) setMsg(r.message);
+  }
+
+  async function remove() {
+    if (!(await ask({ title: `Delete ${key}?`, body: "This is permanent. Its timeline, comments and attachments go too, and it disappears from handovers and linked tasks.", action: "Delete incident" }))) return;
+    setMsg("");
+    const r = await api.DELETE("/api/v1/incidents/{key}", { params: { path: { key } } });
+    if (!r.response.ok) return setMsg((r.error as { detail?: string } | undefined)?.detail ?? "Could not delete the incident.");
+    router.push("/incidents");
+    // not this incident's own queries: the page is still on screen and would flash "not found"
+    void qc.invalidateQueries({ predicate: (q) => q.queryKey[1] !== key });
   }
 
   const allowed = (inc.allowed_transitions as (typeof inc)["status"][]).filter((s) => s !== "closed" || hasRole(me.roles, "lead"));
@@ -109,6 +121,9 @@ function Detail() {
         <Button variant="secondary" onClick={() => watch.mutate()} disabled={watch.isPending}>
           {watching ? "Stop watching" : "Watch incident"}
         </Button>
+        {hasRole(me.roles, "admin") && (
+          <Button variant="secondary" onClick={() => void remove()}>Delete incident</Button>
+        )}
         <p role="status" className="text-sm text-sev1">{msg}</p>
       </div>
 

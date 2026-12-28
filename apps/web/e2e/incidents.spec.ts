@@ -83,3 +83,29 @@ test("log, investigate, resolve (INC-6 enforced), then a repeat reuses the fix",
   await page.getByLabel("Search incidents").fill("staging table");
   await expect(page.getByRole("link", { name: first })).toBeVisible(COMPILE);
 });
+
+test("an admin deletes a test incident, then its pipeline", async ({ page }) => {
+  await signIn(page);
+  const name = `oops_${Date.now()}`;
+  const made = await page.request.post("/api/v1/pipelines", { data: { name } });
+  const { slug } = await made.json();
+  const key = await logIncident(page, name, "just testing");
+
+  // The incident blocks the pipeline until it is gone.
+  await page.goto(`/pipelines/${slug}`);
+  await page.getByRole("button", { name: "Delete pipeline" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete pipeline" }).click();
+  await expect(page.getByText("This pipeline has 1 incident. Delete incidents first.")).toBeVisible();
+
+  await page.goto(`/incidents/${key}`);
+  await page.getByRole("button", { name: "Delete incident" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete incident" }).click();
+  await expect(page).toHaveURL(/\/incidents$/, COMPILE);
+  await expect(page.getByText(key, { exact: true })).toHaveCount(0);
+
+  await page.goto(`/pipelines/${slug}`);
+  await page.getByRole("button", { name: "Delete pipeline" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete pipeline" }).click();
+  await expect(page).toHaveURL(/\/pipelines$/, COMPILE);
+  expect((await page.request.get(`/api/v1/pipelines/${slug}`)).status()).toBe(404);
+});

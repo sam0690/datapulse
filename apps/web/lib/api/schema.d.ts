@@ -259,7 +259,7 @@ export interface paths {
         post?: never;
         /**
          * Archive Pipeline
-         * @description PIP-3: archive, never hard-delete. History stays; pickers hide it.
+         * @description PIP-3: archive. History stays; pickers hide it. Admins can delete, see below.
          */
         delete: operations["archive_pipeline_api_v1_pipelines__ref__delete"];
         options?: never;
@@ -280,6 +280,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pipelines/{ref}/permanent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Pipeline
+         * @description Permanent, for pipelines that should never have existed. Incident history blocks it; tasks
+         *     stay without a pipeline; the flow doc, stages and dependencies cascade.
+         */
+        delete: operations["delete_pipeline_api_v1_pipelines__ref__permanent_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -368,7 +389,12 @@ export interface paths {
         get: operations["get_incident_api_v1_incidents__key__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Incident
+         * @description Permanent, for entries that should never have existed. Timeline, comments, watchers and task
+         *     links cascade; the rest is cleared here. Files go with the nightly orphan cleanup.
+         */
+        delete: operations["delete_incident_api_v1_incidents__key__delete"];
         options?: never;
         head?: never;
         /** Patch Incident */
@@ -4628,6 +4654,37 @@ export interface operations {
             };
         };
     };
+    delete_pipeline_api_v1_pipelines__ref__permanent_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restore_pipeline_api_v1_pipelines__ref__restore_post: {
         parameters: {
             query?: never;
@@ -4831,6 +4888,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IncidentOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_incident_api_v1_incidents__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                dp_access?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -3,21 +3,26 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
+from sqlalchemy.exc import IntegrityError
 
 from app.core.audit import audit
 from app.core.concurrency import check_if_match, etag
 from app.core.errors import ProblemError
-from app.core.rbac import RANK, require_role, user_rank
+from app.core.rbac import RANK, AdminUser, require_role, user_rank
+from app.modules.attachments.models import Attachment
 from app.modules.auth.deps import CurrentUser, Session
+from app.modules.handovers.models import HandoverItem
 from app.modules.incidents import links as link_svc
 from app.modules.incidents import search as search_svc
 from app.modules.incidents import service, workflow
 from app.modules.incidents import similar as similar_svc
 from app.modules.incidents.models import (
     CauseCategory,
+    Incident,
     IncidentComment,
     IncidentEvent,
+    IncidentLink,
     IncidentWatcher,
 )
 from app.modules.incidents.schemas import (
@@ -138,6 +143,35 @@ async def patch_incident(
     await s.refresh(inc)
     response.headers["ETag"] = etag(inc.version)
     return await service.to_out(s, inc)
+
+
+@router.delete("/incidents/{key}", status_code=204)
+async def delete_incident(key: str, s: Session, request: Request, me: AdminUser) -> None:
+    """Permanent, for entries that should never have existed. Timeline, comments, watchers and task
+    links cascade; the rest is cleared here. Files go with the nightly orphan cleanup."""
+    inc = await service.get_by_key(s, key)
+    before = {"key": inc.key, "title": inc.title, "status": inc.status, "severity": inc.severity,
+              "pipeline_id": str(inc.pipeline_id)}  # fmt: skip
+    roots = {inc.family_root_id} if inc.family_root_id else set()
+    await s.execute(
+        delete(IncidentLink).where(
+            or_(IncidentLink.from_incident_id == inc.id, IncidentLink.to_incident_id == inc.id)
+        )
+    )
+    await link_svc.rebuild_families(s, roots)  # its recurrences regroup without it
+    await s.execute(delete(HandoverItem).where(HandoverItem.incident_id == inc.id))
+    await s.execute(
+        delete(Attachment).where(
+            Attachment.entity_type == "incident", Attachment.entity_id == inc.id
+        )
+    )
+    try:
+        await s.execute(delete(Incident).where(Incident.id == inc.id))
+    except IntegrityError:
+        raise ProblemError(409, "This incident was just changed. Try again.") from None
+    await audit(s, request, actor_id=me.id, action="delete", entity_type="incident", entity_id=inc.id,
+                before=before)  # fmt: skip
+    await s.commit()
 
 
 @router.post("/incidents/{key}/transition", response_model=IncidentOut)

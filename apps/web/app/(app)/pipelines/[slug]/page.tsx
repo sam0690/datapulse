@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import * as React from "react";
 
 import { useMe } from "@/components/shell/user-context";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,8 @@ export default function PipelineDetail() {
   const ask = useConfirm();
   const { slug } = useParams<{ slug: string }>();
   const me = useMe();
+  const router = useRouter();
+  const [msg, setMsg] = React.useState("");
   const qc = useQueryClient();
   const { data: p, isPending } = useQuery({
     queryKey: ["pipeline", slug],
@@ -41,6 +44,16 @@ export default function PipelineDetail() {
       void qc.invalidateQueries({ queryKey: ["pipelines"] });
     },
   });
+
+  async function remove(name: string) {
+    if (!(await ask({ title: `Delete ${name}?`, body: "This is permanent. Its flow doc goes too, and tasks for it stay without a pipeline. To keep the history, archive it instead.", action: "Delete pipeline" }))) return;
+    setMsg("");
+    const r = await api.DELETE("/api/v1/pipelines/{ref}/permanent", { params: { path: { ref: slug } } });
+    if (!r.response.ok) return setMsg((r.error as { detail?: string } | undefined)?.detail ?? "Could not delete the pipeline.");
+    router.push("/pipelines");
+    // not this pipeline's own queries: the page is still on screen and would flash "not found"
+    void qc.invalidateQueries({ predicate: (q) => q.queryKey[1] !== slug });
+  }
 
   if (isPending) return <p className="text-muted">Loading…</p>;
   if (!p) return <p>Pipeline not found.</p>;
@@ -95,8 +108,12 @@ export default function PipelineDetail() {
                 Archive pipeline
               </Button>
             )}
+            {hasRole(me.roles, "admin") && (
+              <Button variant="secondary" onClick={() => void remove(p.name)}>Delete pipeline</Button>
+            )}
           </div>
         )}
+        <p role="status" className="w-full text-sm text-sev1 empty:hidden">{msg}</p>
       </div>
       <dl className="grid max-w-3xl gap-x-8 gap-y-4 md:grid-cols-[200px_1fr]">
         {rows.map(([k, v]) => (

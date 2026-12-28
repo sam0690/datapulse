@@ -12,11 +12,17 @@ from fastapi import (
     Response,
     UploadFile,
 )
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 
 from app.core.audit import audit
 from app.core.concurrency import check_if_match, etag
-from app.core.rbac import require_role
+from app.core.rbac import AdminUser, require_role
+from app.core.storage import get_storage
 from app.modules.auth.deps import CurrentUser, Session
+from app.modules.docs.models import DocVersion, PipelineDoc
+from app.modules.handovers.models import HandoverItem
+from app.modules.incidents.models import Incident
 from app.modules.pipelines import service
 from app.modules.pipelines.models import Pipeline
 from app.modules.pipelines.schemas import (
@@ -27,6 +33,7 @@ from app.modules.pipelines.schemas import (
     PipelinePatch,
 )
 from app.modules.pipelines.stats import PipelineStats, pipeline_stats
+from app.modules.tasks.models import Task
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/pipelines", tags=["pipelines"])
@@ -119,7 +126,7 @@ async def patch_pipeline(
 async def archive_pipeline(
     ref: str, s: Session, request: Request, me: Writer, response: Response
 ) -> PipelineOut:
-    """PIP-3: archive, never hard-delete. History stays; pickers hide it."""
+    """PIP-3: archive. History stays; pickers hide it. Admins can delete, see below."""
     p = await service.get_by_ref(s, ref)
     service.archive(p, True)
     await audit(
@@ -129,6 +136,41 @@ async def archive_pipeline(
     await s.refresh(p)
     response.headers["ETag"] = etag(p.version)
     return PipelineOut.model_validate(p)
+
+
+@router.delete("/{ref}/permanent", status_code=204)
+async def delete_pipeline(ref: str, s: Session, request: Request, me: AdminUser) -> None:
+    """Permanent, for pipelines that should never have existed. Incident history blocks it; tasks
+    stay without a pipeline; the flow doc, stages and dependencies cascade."""
+    p = await service.get_by_ref(s, ref)
+    pid, before = p.id, _snapshot(p)
+    n = await s.scalar(
+        select(func.count()).select_from(Incident).where(Incident.pipeline_id == pid)
+    )
+    if n:
+        raise HTTPException(
+            409, f"This pipeline has {n} incident{'s' if n > 1 else ''}. Delete incidents first."
+        )
+    pdfs = (
+        await s.scalars(
+            select(DocVersion.pdf_key)
+            .join(PipelineDoc, PipelineDoc.id == DocVersion.doc_id)
+            .where(PipelineDoc.pipeline_id == pid, DocVersion.pdf_key.is_not(None))
+        )
+    ).all()
+    await s.execute(update(Task).where(Task.pipeline_id == pid).values(pipeline_id=None))
+    await s.execute(delete(HandoverItem).where(HandoverItem.pipeline_id == pid))
+    try:
+        await s.execute(delete(Pipeline).where(Pipeline.id == pid))
+    except IntegrityError:
+        raise HTTPException(409, "An incident was just logged for this pipeline.") from None
+    await audit(s, request, actor_id=me.id, action="delete", entity_type="pipeline", entity_id=pid,
+                before=before)  # fmt: skip
+    await s.commit()
+    st = get_storage()
+    for key in pdfs:
+        if key:
+            await st.delete(st.exports_bucket, key)
 
 
 @router.post("/{ref}/restore", response_model=PipelineOut)

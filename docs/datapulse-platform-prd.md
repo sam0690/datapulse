@@ -129,7 +129,7 @@ IDs are referenced in tickets and tests.
 - **PIP-1** Monitors, Leads and Admins **manually** create, edit and archive pipelines in the app: name (unique), description, owner team, owner user, source system, target system, orchestrator (free text, e.g. Airflow, dbt, ADF), external ID (optional, e.g. Airflow DAG id, kept for future integrations), schedule (cron or free text), criticality (P1–P4), tags. There is no automatic sync from any tool in v1.
 - **PIP-4** Optional one-off CSV upload of an existing pipeline list (same fields) to save typing on day one.
 - **PIP-2** Pipeline page shows incident history, recurrence counts by cause, open tasks, last known health.
-- **PIP-3** Archived pipelines are hidden from pickers but keep their history.
+- **PIP-3** Archived pipelines are hidden from pickers but keep their history. Admins can permanently delete a pipeline that has no incidents (test or mistaken entries).
 
 ### 5.2 Incident Log
 - **INC-1** Create incident with fields:
@@ -300,7 +300,7 @@ Each pipeline gets one living document of its whole flow. The document is **gene
 3. **Backend is the source of truth for auth.** Next.js uses Auth.js for login UX; the API validates JWTs (or OIDC tokens) and enforces RBAC on every request.
 4. **Async everywhere in the API** (asyncpg) for WebSocket and I/O-heavy endpoints.
 5. **Outbox pattern** for side effects: writes insert into `outbox_events` in the same transaction; the worker publishes notifications. Guarantees no lost notifications.
-6. **Soft delete** for business entities (`deleted_at`), hard delete only via admin data retention jobs.
+6. **Soft delete** for business entities (`deleted_at`), hard delete only via admin data retention jobs, or by an Admin for incidents and pipelines created by mistake (audited).
 7. **Optimistic concurrency** using a `version` column on incidents, tasks and handovers to prevent lost updates (HTTP `If-Match` / 409 on conflict).
 
 ### 7.4 Request flow: create incident with recurrence check
