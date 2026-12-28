@@ -16,7 +16,8 @@ async function signIn(page: Page) {
 async function logIncident(page: Page, pipeline: string, error: string, opts: { linkAs?: string } = {}) {
   await page.goto("/incidents/new");
   await page.waitForLoadState("networkidle");
-  await page.getByLabel("Pipeline").selectOption({ label: `${pipeline} (P1)` });
+  await page.getByLabel("Pipeline").fill(pipeline);
+  await page.getByRole("option", { name: pipeline }).click();
   await page.getByLabel("Error message").fill(error);
   await page.getByLabel("Failed at").blur();
   if (opts.linkAs) {
@@ -24,7 +25,8 @@ async function logIncident(page: Page, pipeline: string, error: string, opts: { 
     const panel = page.getByRole("complementary", { name: "Similar incidents" });
     await expect(panel.getByText(opts.linkAs, { exact: true })).toBeVisible();
     await expect(panel.getByText("Exact match")).toBeVisible();
-    await panel.getByRole("button", { name: "Link as recurrence" }).click();
+    // Other specs may have left similar incidents: link the one asked for.
+    await panel.getByRole("listitem").filter({ hasText: "Exact match" }).getByRole("button", { name: "Link as recurrence" }).click();
     await expect(page.getByText(`linked as a recurrence of`)).toBeVisible();
   }
   await page.getByRole("button", { name: "Log incident" }).click();

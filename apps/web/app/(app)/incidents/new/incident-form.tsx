@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { FileQueue, useFileQueue } from "@/components/incidents/file-queue";
 import { useStages } from "@/lib/docs";
 import { SEVERITIES, SEVERITY_LABEL, localInputValue } from "@/lib/incidents";
 
+import { PipelinePicker, type PickedPipeline } from "./pipeline-picker";
 import { SimilarPanel, type Picked } from "./similar-panel";
 
 const schema = z.object({
@@ -49,16 +50,20 @@ export function IncidentForm() {
   const files = useFileQueue();
   const [created, setCreated] = React.useState<string | null>(null); // key, once the incident exists
 
-  const pipelines = useQuery({
-    queryKey: ["pipelines", "picker"],
-    queryFn: async () => (await api.GET("/api/v1/pipelines", { params: { query: { limit: 200 } } })).data?.items ?? [],
+  const prefillId = params.get("pipeline_id") ?? "";
+  const prefill = useQuery({
+    queryKey: ["pipelines", "prefill", prefillId],
+    enabled: !!prefillId,
+    queryFn: async () => (await api.GET("/api/v1/pipelines/{ref}", { params: { path: { ref: prefillId } } })).data ?? null,
   });
+  const [chosen, setChosen] = React.useState<PickedPipeline | null>(null);
   const users = useQuery({
     queryKey: ["users"],
     queryFn: async () => (await api.GET("/api/v1/users", { params: { query: { limit: 200 } } })).data ?? [],
   });
 
   const {
+    control,
     register,
     handleSubmit,
     getValues,
@@ -68,7 +73,7 @@ export function IncidentForm() {
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      pipeline_id: params.get("pipeline_id") ?? "",
+      pipeline_id: prefillId,
       stage_id: "",
       title: params.get("title") ?? "",
       failed_at: localInputValue(),
@@ -84,16 +89,18 @@ export function IncidentForm() {
     },
   });
 
+  const pipelineId = watch("pipeline_id");
+  const pipeline = pipelineId ? (chosen ?? prefill.data ?? null) : null;
+
   /* Title is optional: derive it from the pipeline and the first line of the error. */
   const suggestTitle = () => {
     const v = getValues();
     if (v.title.trim() || !v.error_message.trim()) return;
-    const name = pipelines.data?.find((p) => p.id === v.pipeline_id)?.name;
+    const name = pipeline?.name;
     const first = v.error_message.trim().split("\n")[0].slice(0, 120);
     setValue("title", name ? `${name}: ${first}` : first);
   };
   const sev = watch("severity");
-  const pipelineId = watch("pipeline_id");
   const stages = useStages(pipelineId || undefined);
   const errorText = watch("error_message");
   const titleText = watch("title");
@@ -106,7 +113,7 @@ export function IncidentForm() {
       if (id && (await files.send(id))) router.push(`/incidents/${created}`);
       return;
     }
-    const name = pipelines.data?.find((p) => p.id === v.pipeline_id)?.name;
+    const name = pipeline?.name;
     const title = v.title.trim() || `${name ?? "Pipeline"}: ${v.error_message.trim().split("\n")[0].slice(0, 120)}`;
     const res = await api.POST("/api/v1/incidents", {
       headers: { "Idempotency-Key": idem.current },
@@ -150,14 +157,22 @@ export function IncidentForm() {
     <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_420px]">
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid max-w-3xl gap-6 md:grid-cols-2">
       <div className="md:col-span-2">
-        <Select label="Pipeline" error={errors.pipeline_id?.message} {...register("pipeline_id")}>
-          <option value="">Pick a pipeline</option>
-          {pipelines.data?.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} ({p.criticality})
-            </option>
-          ))}
-        </Select>
+        <Controller
+          control={control}
+          name="pipeline_id"
+          render={({ field }) => (
+            <PipelinePicker
+              ref={field.ref}
+              value={pipeline}
+              error={errors.pipeline_id?.message}
+              onChange={(p) => {
+                setChosen(p);
+                field.onChange(p?.id ?? "");
+                setValue("stage_id", ""); // stages belong to one pipeline
+              }}
+            />
+          )}
+        />
       </div>
       {(stages.data?.length ?? 0) > 0 && (
         <div className="md:col-span-2">
