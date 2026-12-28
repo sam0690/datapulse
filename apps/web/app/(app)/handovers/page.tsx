@@ -1,16 +1,17 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { HandoverStatus } from "@/components/handovers/status";
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
-import { api } from "@/lib/api/client";
+import { HandoverStatus } from "@/features/handovers/components/status";
+import { useHandoverList, useIncomingHandovers } from "@/features/handovers/hooks";
+import { handoverService } from "@/features/handovers/service";
+import { useMyRecentShifts, useShiftTemplates } from "@/features/shifts/hooks";
 import { useDebounced } from "@/lib/hooks";
 import { hasRole } from "@/lib/roles";
 import { HANDOVER_STATUS, dayKey, dayLabel } from "@/lib/shifts";
@@ -24,34 +25,13 @@ export default function Handovers() {
   const q = useDebounced(f.q, 250);
   const [msg, setMsg] = React.useState("");
 
-  const incoming = useQuery({
-    queryKey: ["handovers", "incoming"],
-    queryFn: async () => (await api.GET("/api/v1/handovers", { params: { query: { incoming: true } } })).data ?? [],
-  });
-  const list = useQuery({
-    queryKey: ["handovers", q, f.status, f.shift, f.mine],
-    queryFn: async () =>
-      (await api.GET("/api/v1/handovers", {
-        params: { query: { q: q || undefined, status: (f.status || undefined) as never, shift: f.shift || undefined, user_id: f.mine ? me.id : undefined, limit: 50 } },
-      })).data ?? [],
-  });
-  /* Shifts I am primary on that have started within the last day: the handovers I may write. */
-  const mine = useQuery({
-    queryKey: ["shifts", "mine-recent"],
-    queryFn: async () => {
-      const to = new Date();
-      const from = new Date(to.getTime() - 24 * 3600_000);
-      const all = (await api.GET("/api/v1/shifts", { params: { query: { from: from.toISOString(), to: to.toISOString() } } })).data ?? [];
-      return all.filter((s) => s.primary?.id === me.id && new Date(s.starts_at) <= to);
-    },
-  });
-  const templates = useQuery({
-    queryKey: ["shift-templates"],
-    queryFn: async () => (await api.GET("/api/v1/shift-templates")).data ?? [],
-  });
+  const incoming = useIncomingHandovers();
+  const list = useHandoverList({ ...f, q }, me.id);
+  const mine = useMyRecentShifts(me.id);
+  const templates = useShiftTemplates();
 
   async function write(shiftId: string) {
-    const r = await api.POST("/api/v1/handovers/draft", { body: { shift_instance_id: shiftId } });
+    const r = await handoverService.startDraft(shiftId);
     if (r.data) router.push(`/handovers/${r.data.id}`);
     else setMsg("Could not start the handover.");
   }

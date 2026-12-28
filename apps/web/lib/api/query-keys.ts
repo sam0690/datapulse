@@ -35,6 +35,20 @@ export const queryKeys = {
     thumb: (id: string) => ["att-thumb", id],
   },
   causes: { active: ["causes"], admin: ["admin-causes"] },
+  shifts: {
+    all: ["shifts"],
+    week: (start: string) => ["shifts", start],
+    mineRecent: ["shifts", "mine-recent"],
+    current: ["shifts", "current"],
+    currentStrict: ["shifts", "current", "dash"],
+    templates: ["shift-templates"],
+  },
+  handovers: {
+    all: ["handovers"],
+    incoming: ["handovers", "incoming"],
+    list: (...filters: (string | boolean)[]) => ["handovers", ...filters],
+    detail: (id: string) => ["handover", id],
+  },
   boards: ["boards"],
   board: {
     all: ["board"],

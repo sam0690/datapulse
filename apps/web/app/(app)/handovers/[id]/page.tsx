@@ -1,16 +1,17 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
 
-import { HandoverStatus } from "@/components/handovers/status";
 import { useMe } from "@/components/shell/user-context";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api/client";
+import { HandoverStatus } from "@/features/handovers/components/status";
+import { useHandover, useStoreHandover } from "@/features/handovers/hooks";
+import { handoverService } from "@/features/handovers/service";
 import type { Handover, HandoverItem } from "@/lib/api/types";
+import { problemDetail } from "@/lib/api/unwrap";
 import { hasRole } from "@/lib/roles";
 import { dayKey, dayLabel, hm } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
@@ -27,11 +28,8 @@ const draftOf = (h: Handover): Edit => ({
 export default function HandoverPage() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
-  const qc = useQueryClient();
-  const { data: h } = useQuery({
-    queryKey: ["handover", id],
-    queryFn: async () => (await api.GET("/api/v1/handovers/{hid}", { params: { path: { hid: id } } })).data ?? null,
-  });
+  const { data: h } = useHandover(id);
+  const store = useStoreHandover(id);
   const [edit, setEdit] = React.useState<Edit | null>(null);
   const [accept, setAccept] = React.useState<Set<string> | null>(null);
   const [reply, setReply] = React.useState("");
@@ -52,29 +50,24 @@ export default function HandoverPage() {
   const canEdit = (me.id === h.from_user.id || lead) && (h.status === "draft" || h.status === "clarification_requested");
   const canReview = (me.id === h.to_user?.id || lead) && h.status === "submitted";
   const canTalk = (me.id === h.from_user.id || me.id === h.to_user?.id || lead) && h.status !== "acknowledged";
-  const set = (data: Handover) => qc.setQueryData(["handover", id], data);
   const done = async (r: { data?: Handover; error?: unknown }, fail: string) => {
     if (r.data) {
       setMsg("");
-      set(r.data);
-      await qc.invalidateQueries({ queryKey: ["handovers"] });
-    } else setMsg(((r.error as { detail?: string })?.detail) ?? fail);
+      await store(r.data);
+    } else setMsg(problemDetail(r.error, fail));
     return !!r.data;
   };
 
   const save = () =>
-    api.PUT("/api/v1/handovers/{hid}", {
-      params: { path: { hid: id }, header: { "if-match": `"${h.version}"` } },
-      body: {
-        summary: edit.summary,
-        risks: edit.risks,
-        items: h.items.map((i) => ({ id: i.id, note: edit.items[i.id].note || null, reassign: edit.items[i.id].reassign })),
-      },
+    handoverService.save(id, h.version, {
+      summary: edit.summary,
+      risks: edit.risks,
+      items: h.items.map((i) => ({ id: i.id, note: edit.items[i.id].note || null, reassign: edit.items[i.id].reassign })),
     });
   const submit = async () => {
     const saved = await save();
     if (!(await done(saved, "Could not save."))) return;
-    await done(await api.POST("/api/v1/handovers/{hid}/submit", { params: { path: { hid: id } } }), "Could not submit.");
+    await done(await handoverService.submit(id), "Could not submit.");
   };
 
   const groups: [string, HandoverItem[]][] = [
@@ -175,7 +168,7 @@ export default function HandoverPage() {
               </>
             )}
             {canReview && (
-              <Button onClick={async () => done(await api.POST("/api/v1/handovers/{hid}/acknowledge", { params: { path: { hid: id } }, body: { accepted_item_ids: [...accept] } }), "Could not accept.")}>
+              <Button onClick={async () => done(await handoverService.acknowledge(id, [...accept]), "Could not accept.")}>
                 Accept and take over {accept.size} {accept.size === 1 ? "item" : "items"}
               </Button>
             )}
@@ -199,12 +192,12 @@ export default function HandoverPage() {
               <Textarea label={canReview ? "Question or reply" : "Reply"} rows={3} value={reply} onChange={(e) => setReply(e.target.value)} />
               <div className="flex flex-wrap gap-3">
                 {canReview && (
-                  <Button variant="secondary" disabled={!reply.trim()} onClick={async () => { if (await done(await api.POST("/api/v1/handovers/{hid}/request-clarification", { params: { path: { hid: id } }, body: { comment: reply } }), "Could not send.")) setReply(""); }}>
+                  <Button variant="secondary" disabled={!reply.trim()} onClick={async () => { if (await done(await handoverService.requestClarification(id, reply), "Could not send.")) setReply(""); }}>
                     Request clarification
                   </Button>
                 )}
                 {!canReview && (
-                  <Button variant="secondary" disabled={!reply.trim()} onClick={async () => { if (await done(await api.POST("/api/v1/handovers/{hid}/comments", { params: { path: { hid: id } }, body: { body: reply } }), "Could not send.")) setReply(""); }}>
+                  <Button variant="secondary" disabled={!reply.trim()} onClick={async () => { if (await done(await handoverService.addComment(id, reply), "Could not send.")) setReply(""); }}>
                     Send reply
                   </Button>
                 )}
