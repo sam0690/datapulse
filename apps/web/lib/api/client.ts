@@ -1,11 +1,12 @@
 import createClient from "openapi-fetch";
 
+import { apiPaths } from "./paths";
 import type { paths } from "./schema";
 
 /* Same-origin: cookies ride along. On a 401 we rotate the refresh token once and retry. */
 let refreshing: Promise<boolean> | null = null;
 const refresh = () =>
-  (refreshing ??= fetch("/api/v1/auth/refresh", { method: "POST", credentials: "include" })
+  (refreshing ??= fetch(apiPaths.auth.refresh, { method: "POST", credentials: "include" })
     .then((r) => r.ok)
     .finally(() => (refreshing = null)));
 

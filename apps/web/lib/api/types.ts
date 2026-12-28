@@ -1,4 +1,8 @@
-import type { components } from "./schema";
+import type { components, paths } from "./schema";
+
+/* Request bodies by schema name, and the query string a GET path takes. */
+export type Schemas = components["schemas"];
+export type QueryOf<P extends keyof paths> = paths[P] extends { get: { parameters: { query?: infer Q } } } ? Q : never;
 
 export type Pipeline = components["schemas"]["PipelineOut"];
 export type PipelineCreate = components["schemas"]["PipelineCreate"];
