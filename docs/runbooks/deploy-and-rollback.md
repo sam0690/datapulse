@@ -1,17 +1,6 @@
 # Deploy and roll back
 
-## Automatic deploy (production Mac)
-
-Push to `main` -> CI passes -> CI moves the `production` branch -> the Mac sees it within 2 minutes, backs up the
-database and runs `make prod-up`. A commit that fails CI is never deployed.
-
-- Turn on, once, in the production checkout on `main`: `make autodeploy-on`. Off: `make autodeploy-off`. Log: `make autodeploy-logs`.
-- Needs a logged-in Mac user and Docker running. Keep the checkout outside Desktop, Documents and Downloads: macOS blocks background jobs there.
-- Each commit is tried once. After a failure, read the log, fix the cause and run `make prod-up`, or push a fix.
-- Pauses while production is stopped or while anything other than `main` is checked out, so a rollback stays in place.
-  Resume with `git checkout main` once the fix is on its way.
-
-## Deploy by hand
+## Deploy
 
 1. CI is green on the commit you are shipping (lint, types, tests, Playwright).
 2. On the VM: `git fetch && git checkout <tag-or-sha>`.
